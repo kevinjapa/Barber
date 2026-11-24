@@ -1,7 +1,7 @@
-import { CustomerAppointmentsPage } from "@/components/barber/CustomerAccountPages";
+import { AccountAppointmentsPage } from "@/features/public/account/AccountPages";
 
 export const metadata = { title: "Mis reservas | Alva Academy" };
 
 export default function ReservationsPage() {
-  return <CustomerAppointmentsPage />;
+  return <AccountAppointmentsPage />;
 }

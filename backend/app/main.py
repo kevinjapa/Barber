@@ -17,7 +17,7 @@ from .services.billing_service import (
     create_invoice as create_invoice_service,
     mark_invoice_as_paid,
 )
-from .services.database_Service import (
+from .services.database_service import (
     deactivate_client,
     deactivate_employee,
     deactivate_person,
@@ -72,8 +72,9 @@ from .services.database_Service import (
     login,
 )
 
-from .services.models_Service import (encriptar_contraseña, upload_img, delete_img)
-from.services.email_Service import send_email
+from .services.password_service import hash_password
+from .services.media_service import upload_image, delete_image
+from .services.email_service import send_email
 
 PERSON_NOT_FOUND = "Persona no encontrada"
 EMPLOYEE_NOT_FOUND = "Empleado no encontrado"
@@ -196,6 +197,7 @@ class PublicAppointmentCreate(BaseModel):
     serviceid: Optional[int] = Field(default=None, gt=0)
     empid: Optional[int] = Field(default=None, gt=0)
     reward_eligible: bool = True
+    reward_promotionid: Optional[int] = Field(default=None, gt=0)
 
 
 class ClientAccountCreate(BaseModel):
@@ -314,12 +316,12 @@ def create_service(
     status: bool = Form(...),
     created_by: int = Form(...),
     image: Optional[UploadFile] = File(None)) -> dict[str, str]:
-    img_url = upload_img(image) if image else None
+    img_url = upload_image(image) if image else None
     try:
         insert_service(name, duration, price, status, created_by, img_url, description)
     except Exception as e:
         if img_url:
-            delete_img(img_url)
+            delete_image(img_url)
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
     return {"status": "ok","message": "Service created successfully"}
 
@@ -336,7 +338,7 @@ def edit_service(
     current_service = find_service(serviceid)
     if current_service is None or not current_service["status"]:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Servicio no encontrado o inactivo")
-    new_img_url = upload_img(image) if image else current_service.get("img_url")
+    new_img_url = upload_image(image) if image else current_service.get("img_url")
     try:
         updated = update_service(
             serviceid,
@@ -349,14 +351,14 @@ def edit_service(
         )
     except Exception as error:
         if image and new_img_url:
-            delete_img(new_img_url)
+            delete_image(new_img_url)
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error)) from error
     if not updated:
         if image and new_img_url:
-            delete_img(new_img_url)
+            delete_image(new_img_url)
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Servicio no encontrado o inactivo")
     if image and current_service.get("img_url") and current_service["img_url"] != new_img_url:
-        delete_img(current_service["img_url"])
+        delete_image(current_service["img_url"])
     return {"status": "ok", "message": "Servicio actualizado correctamente"}
 
 
@@ -369,7 +371,7 @@ def disable_service(serviceid: int, audit: dict):
     if service is None or not deactivate_service(serviceid, update_by):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Servicio no encontrado")
     if service.get("img_url"):
-        delete_img(service["img_url"])
+        delete_image(service["img_url"])
     return {"status": "ok", "message": "Servicio inactivado correctamente"}
 
 @app.delete("/api/services/{serviceid}")
@@ -393,12 +395,12 @@ def create_product(
     image: Optional[UploadFile] = File(None)) -> dict[str, str]:
     img_url = None
     if image:
-        img_url = upload_img(image)
+        img_url = upload_image(image)
     try:
         insert_product(name, code, stock, price, status, description, created_by, img_url)
     except Exception as e:
         if img_url:
-            delete_img(img_url)
+            delete_image(img_url)
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
     return {"status": "ok","message": "Product created successfully"}
 
@@ -447,7 +449,7 @@ def disable_product(productid: int, audit: dict):
 # Empleado
 @app.post("/api/employee", status_code=status.HTTP_201_CREATED)
 def create_employee(employee: dict) -> dict[str, str]:
-    insert_emloyee(employee["dni"], employee["name"], employee["last_name"], employee["email"], employee["address"], employee["phone"], employee["hire_date"])
+    insert_emloyee(employee["dni"], employee["name"], employee["last_name"], employee["email"], employee["address"], employee["phone"], employee["hire_date"], employee["visible"])
     return {"status": "ok", "message": "Employee created successfully"}
 
 @app.get("/api/employees", status_code=status.HTTP_200_OK)
@@ -512,7 +514,7 @@ def create_public_account(account: ClientAccountCreate):
         create_client_account(
             clientid,
             account.email,
-            encriptar_contraseña(account.password),
+            hash_password(account.password),
         )
     except Exception as error:
         raise HTTPException(status_code=409, detail="Ya existe una cuenta con ese correo") from error
@@ -758,16 +760,22 @@ def get_public_employees():
 
 
 @app.post("/api/public/appointment", status_code=status.HTTP_201_CREATED)
-def create_public_booking(appointment: PublicAppointmentCreate):
+def create_public_booking(appointment: PublicAppointmentCreate, request: Request):
     if not appointment.privacy_consent:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Debes aceptar el aviso de privacidad")
     if appointment.start_time >= appointment.end_time:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="La hora de fin debe ser posterior al inicio")
+    reward_clientid = None
+    if appointment.reward_promotionid is not None:
+        token = request.headers.get("authorization", "").removeprefix("Bearer ").strip()
+        reward_clientid = _client_sessions.get(token)
+        if not reward_clientid:
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Sesión inválida o expirada")
     try:
         appointment_data = appointment.model_dump(
             exclude={"privacy_consent", "marketing_consent"}
         )
-        create_public_appointment(**appointment_data)
+        create_public_appointment(**appointment_data, reward_clientid=reward_clientid)
     except ClientDailyAppointmentError as error:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
@@ -775,6 +783,8 @@ def create_public_booking(appointment: PublicAppointmentCreate):
         ) from error
     except AppointmentConflictError as error:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Ese horario ya está ocupado") from error
+    except ValueError as error:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(error)) from error
     return {"status": "ok", "message": "Solicitud de cita enviada correctamente"}
 
 
@@ -839,7 +849,7 @@ def delete_appointment(appoid: int, appointment: dict):
 # usuario de la aplicacion
 @app.post("/api/appuser", status_code=status.HTTP_201_CREATED)
 def create_appuser(appuser: dict) -> dict[str, str]:
-    hash_pass= encriptar_contraseña(appuser["password"])
+    hash_pass= hash_password(appuser["password"])
     insert_appuser(appuser["username"], hash_pass, appuser["role"],appuser["dni"])
     return {"status": "ok", "message": "App user created successfully"}
 

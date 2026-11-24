@@ -75,6 +75,7 @@ button:disabled {
   border-radius: 1.25rem;
   border-color: var(--line);
   background: rgba(255, 255, 255, 0.84);
+  /* background: rgba(98, 96, 96, 0.84); */
   box-shadow: 0 18px 45px rgba(36, 65, 56, 0.08);
   transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
 }
@@ -96,6 +97,7 @@ button:disabled {
 
 .field-control {
   border: 1px solid #cfdad3;
+  /* border: 1px solid #565b58; */
   border-radius: 0.65rem;
   background: rgba(255, 255, 255, 0.72);
   color: var(--foreground);

@@ -1,4 +1,4 @@
-import { PublicHomePage } from "@/components/barber/PublicHomePage";
+import { HomePage as HomeLandingPage } from "@/features/public/home/HomePage";
 
 export const metadata = {
   title: "AlvaBarber | Barbería contemporánea",
@@ -6,5 +6,5 @@ export const metadata = {
 };
 
 export default function HomePage() {
-  return <PublicHomePage />;
+  return <HomeLandingPage />;
 }

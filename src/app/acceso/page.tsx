@@ -1,6 +1,6 @@
-import { CustomerAccessPage } from "@/components/barber/CustomerAccountPages";
+import { AccessPage } from "@/features/public/account/AccessPage";
 
 export const metadata = { title: "Mi cuenta | AlvaBarber" };
-export default function AccessPage() {
-  return <CustomerAccessPage />;
+export default function AccountAccessRoute() {
+  return <AccessPage />;
 }

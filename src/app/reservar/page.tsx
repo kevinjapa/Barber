@@ -1,10 +1,5 @@
-import { CustomerBookingPage } from "@/components/barber/CustomerBookingPage";
-
-export const metadata = {
-  title: "Reserva tu cita | AlvaBarber",
-  description: "Agenda tu próxima visita a AlvaBarber.",
-};
+import { redirect } from "next/navigation";
 
 export default function ReservePage() {
-  return <CustomerBookingPage />;
+  redirect("/servicios");
 }

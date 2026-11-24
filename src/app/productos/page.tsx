@@ -1,7 +1,7 @@
-import { ProductsDirectoryPage } from "@/components/barber/PublicProductPage";
+import { ProductCatalogPage } from "@/features/public/products/ProductCatalogPage";
 
 export const metadata = { title: "Productos | AlvaBarber" };
 
 export default function ProductsPage() {
-  return <ProductsDirectoryPage />;
+  return <ProductCatalogPage />;
 }

@@ -207,7 +207,7 @@ def insert_product(name: str, code: str, stock: str, price: float, status: str, 
                 (name, code, stock, price, status, description, img_url, created_by),
             )
 
-def insert_emloyee(dni:str, name:str, last_name:str, email:str, address:str, phone:str,hire_date:str) -> None:
+def insert_emloyee(dni:str, name:str, last_name:str, email:str, address:str, phone:str,hire_date:str, visible: bool) -> None:
     personid = None
     with get_connection() as connection:
         with connection.cursor() as cursor:
@@ -225,17 +225,18 @@ def insert_emloyee(dni:str, name:str, last_name:str, email:str, address:str, pho
                 personid = cursor.fetchone()["personid"]
                 cursor.execute(
                     """
-                    insert into employee(hire_date, personid)
-                    values (%s, %s)
+                    insert into employee(hire_date, personid, visible)
+                    values (%s, %s, %s)
                     """,
-                    (hire_date, personid),
+                    (hire_date, personid, visible),
                 )
             else:
-                cursor.execute(""" insert into employee(hire_date, personid) values (%s, %s) """, (hire_date, person["personid"]))
+                cursor.execute(""" insert into employee(hire_date, personid, visible) values (%s, %s, %s) """, (hire_date, person["personid"], visible))
 def list_active_employees() -> Iterator[dict]:
     with get_connection() as connection:
         with connection.cursor() as cursor:
-            cursor.execute("""select p.dni,p.name,p.last_name , p.email ,p.address,p.phone,p.status, e.empid ,e.hire_date as contratacion from person p , employee e where e.personid=p.personid and p.status <>'I'""")
+            # cursor.execute("""select p.dni,p.name,p.last_name , p.email ,p.phone, e.empid ,e.hire_date as contratacion, e.visible as perCitas,p.address as direccion, p.status as estado from person p , employee e where e.personid=p.personid and p.status <>'I'""")
+            cursor.execute("""select p.dni,p.name,p.last_name , p.email ,p.phone, e.empid ,e.hire_date as contratacion, e.visible as perCitas,p.address as direccion, p.status as estado , p.birth_date as birth from person p , employee e where e.personid=p.personid""")
             yield from cursor.fetchall()
 
 
@@ -244,10 +245,10 @@ def list_public_employees() -> Iterator[dict]:
         with connection.cursor() as cursor:
             cursor.execute(
                 """
-                select e.empid, p.name, p.last_name, null::text as photo_url
+                select e.empid, e.visible, p.name, p.last_name, null::text as photo_url
                 from employee e
                 join person p on p.personid = e.personid
-                where p.status <> 'I'
+                where p.status <> 'I' and e.visible=True
                 order by p.last_name, p.name, e.empid
                 """
             )
@@ -597,16 +598,18 @@ def deactivate_client(clientid: int) -> bool:
             )
             return cursor.rowcount > 0
 
-def insert_appuser(username:str, password:str, role:str, dni:str) -> None:
+def insert_appuser(username: str, password: str, role: str, dni: str) -> None:
     with get_connection() as connection:
-           cursor.execute(
+        with connection.cursor() as cursor:
+            cursor.execute(
                 """
-                select e.empid from person p, employee e  where p.dni=%s and e.personid  =p.personid
+                select e.empid from person p, employee e
+                where p.dni = %s and e.personid = p.personid
                 """,
                 (dni,),
             )
-           empid = cursor.fetchone()["empid"]
-           cursor.execute(
+            empid = cursor.fetchone()["empid"]
+            cursor.execute(
                 """
                 insert into app_user(username, password, role, empid)
                 values (%s, %s, %s, %s)
@@ -1006,6 +1009,8 @@ def create_public_appointment(
     serviceid: Optional[int] = None,
     empid: Optional[int] = None,
     reward_eligible: bool = True,
+    reward_promotionid: Optional[int] = None,
+    reward_clientid: Optional[int] = None,
 ) -> int:
     with get_connection() as connection:
         with connection.cursor() as cursor:
@@ -1047,6 +1052,41 @@ def create_public_appointment(
             else:
                 clientid = client["clientid"]
 
+            promotion = None
+            if reward_promotionid is not None:
+                if reward_clientid is None or reward_clientid != clientid:
+                    raise ValueError("La sesión no corresponde al cliente de la reserva")
+
+                cursor.execute(
+                    """
+                    select rp.promotionid, rp.name, rp.points_required,
+                           rp.serviceid, s.name as service_name
+                    from reward_promotions rp
+                    left join services s on s.serviceid = rp.serviceid
+                    where rp.promotionid = %s and rp.active = true
+                    for update of rp
+                    """,
+                    (reward_promotionid,),
+                )
+                promotion = cursor.fetchone()
+                if promotion is None:
+                    raise ValueError("La promoción no existe o está inactiva")
+                if promotion["serviceid"] is not None and promotion["serviceid"] != serviceid:
+                    raise ValueError("La promoción solo es válida para el servicio asociado")
+
+                cursor.execute(
+                    """
+                    select points
+                    from customer_rewards
+                    where clientid = %s
+                    for update
+                    """,
+                    (clientid,),
+                )
+                reward = cursor.fetchone()
+                if reward is None or reward["points"] < promotion["points_required"]:
+                    raise ValueError("No tienes suficientes puntos para este canje")
+
             if _client_has_appointment_on_date(cursor, date, clientid):
                 raise ClientDailyAppointmentError
             if _public_slot_is_full(cursor, date, start_time, end_time, empid):
@@ -1068,6 +1108,32 @@ def create_public_appointment(
                     values (%s, %s)
                     """,
                     (appoid, serviceid),
+                )
+            if promotion is not None:
+                cursor.execute(
+                    """
+                    update customer_rewards
+                    set points = 0, updated_at = current_timestamp
+                    where clientid = %s and points >= %s
+                    returning clientid
+                    """,
+                    (clientid, promotion["points_required"]),
+                )
+                if cursor.fetchone() is None:
+                    raise ValueError("No tienes suficientes puntos para este canje")
+                cursor.execute(
+                    """
+                    insert into customer_reward_redemptions
+                        (clientid, promotionid, promotion_name, service_name, points_spent)
+                    values (%s, %s, %s, %s, %s)
+                    """,
+                    (
+                        clientid,
+                        promotion["promotionid"],
+                        promotion["name"],
+                        promotion["service_name"],
+                        promotion["points_required"],
+                    ),
                 )
             return appoid
 
@@ -1237,7 +1303,7 @@ def redeem_client_reward(clientid: int, promotionid: int) -> dict:
                   from reward_promotions rp
                   left join services s on s.serviceid = rp.serviceid
                   where rp.promotionid = %s and rp.active = true
-                for update
+                for update of rp
                 """,
                 (promotionid,),
             )

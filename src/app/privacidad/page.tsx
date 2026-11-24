@@ -8,7 +8,7 @@ export default function PrivacyPage() {
     <main className="booking-shell min-h-screen px-5 py-10 sm:px-8">
       <article className="booking-card mx-auto max-w-3xl p-6 sm:p-10">
         <div className="flex items-center justify-between gap-4">
-          <a href="/reservar" className="text-sm font-semibold text-[#1d5b4f]">
+          <a href="/servicios" className="text-sm font-semibold text-[#1d5b4f]">
             ← Volver a reservas
           </a>
         </div>

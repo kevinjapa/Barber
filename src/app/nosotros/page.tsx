@@ -1,4 +1,4 @@
-import { AboutPage } from "@/components/barber/PublicInfoPages";
+import { AboutPage } from "@/features/public/info/BusinessInfoPages";
 
 export const metadata = { title: "Nosotros | AlvaBarber" };
 export default function AboutRoute() {

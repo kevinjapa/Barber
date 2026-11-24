@@ -1,6 +1,6 @@
-import { ServicesDirectoryPage } from "@/components/barber/PublicDirectoryPage";
+import { ServiceDirectoryPage } from "@/features/public/directories/ServiceDirectoryPage";
 
 export const metadata = { title: "Servicios | AlvaBarber" };
 export default function ServicesPage() {
-  return <ServicesDirectoryPage />;
+  return <ServiceDirectoryPage />;
 }

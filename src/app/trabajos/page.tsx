@@ -1,4 +1,4 @@
-import { WorksPage } from "@/components/barber/PublicInfoPages";
+import { WorksPage } from "@/features/public/info/BusinessInfoPages";
 
 export const metadata = { title: "Trabajos | AlvaBarber" };
 export default function WorksRoute() {
