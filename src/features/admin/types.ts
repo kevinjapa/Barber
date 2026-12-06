@@ -18,10 +18,12 @@ export type AuthenticatedUser = {
   role?: string;
   empid?: number;
   session_token?: string;
+  name: string;
 };
 
 export type PanelSection =
   | "dashboard"
+  | "statistics"
   | "appointments"
   | "clients"
   | "services"
@@ -40,6 +42,8 @@ export type EmployeeForm = {
   phone: string;
   hire_date: string;
   visible: boolean;
+  user: string;
+  rol: string;
 };
 
 export type UserForm = {
@@ -60,6 +64,8 @@ export const emptyEmployee: EmployeeForm = {
   phone: "",
   hire_date: new Date().toISOString().slice(0, 10),
   visible: false,
+  user: "",
+  rol:""
 };
 
 export const emptyUser: UserForm = {

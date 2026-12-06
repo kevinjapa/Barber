@@ -1,10 +1,12 @@
+import type { ReactNode } from 'react';
 export type Service = {
   serviceid: number;
   name: string;
   duration: number;
   price: number;
-  description?: string | null;
+  status: boolean;
   img_url?: string | null;
+  description: string;
   created_by?: number | null;
   update_by?: number | null;
   update_at?: string | null;
@@ -35,6 +37,9 @@ export type Client = {
 };
 
 export type Employee = {
+  user: ReactNode;
+  rol: string;
+  usuario: string;
   empid: number;
   personid: number;
   dni: string;
@@ -83,6 +88,7 @@ export type Invoice = {
   payment_method: string;
   total: number;
   status: string;
+  date?: string;
   clientid?: number | null;
   appoid?: number | null;
   client_name?: string | null;

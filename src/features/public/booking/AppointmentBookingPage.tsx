@@ -710,6 +710,24 @@ export function AppointmentBookingPage() {
             </form>
           </div>
         </section>
+        <footer className="alva-footer">
+        {/* <footer className="customer-footer"> */}
+          <Link href="/" className="alva-footer-brand">
+            ALVA<span>BARBER</span>
+          </Link>
+
+          <span className="alva-footer-copy">
+            © {new Date().getFullYear()} ALVA BARBER
+          </span>
+
+          <nav aria-label="Enlaces del pie de página">
+            <Link href="/nosotros">Nosotros</Link>
+            <Link href="/ubicacion">Ubicación</Link>
+            <Link href="/privacidad">Privacidad</Link>
+            <Link href="/perfil">Mi cuenta</Link>
+          </nav>
+          <a href="/servicios">Reservar nueva cita</a>
+      </footer>
       </div>
     </main>
   );

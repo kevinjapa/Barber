@@ -10,6 +10,7 @@ import type {
   Service,
   AuthenticatedUser,
 } from "../types";
+import { getBusinessDate } from "../services/dashboardService";
 
 type InvoiceItem = {
   kind: "service" | "product";
@@ -102,16 +103,19 @@ export function BillingPanel({
   const [emailPromptInvoice, setEmailPromptInvoice] =
     useState<Invoice | null>(null);
 
+  const today = getBusinessDate();
   const visibleInvoices = useMemo(() => {
     const normalized = query.trim().toLowerCase();
-    if (!normalized) return invoices;
-    return invoices.filter((invoice) =>
-      (statusFilter === "all" || invoice.status === statusFilter) &&
-      `${invoice.code} ${invoice.client_name ?? ""} ${invoice.client_last_name ?? ""}`
-        .toLowerCase()
-        .includes(normalized),
+    return invoices.filter(
+      (invoice) =>
+        invoice.date?.slice(0, 10) === today &&
+        (statusFilter === "all" || invoice.status === statusFilter) &&
+        (!normalized ||
+          `${invoice.code} ${invoice.client_name ?? ""} ${invoice.client_last_name ?? ""}`
+            .toLowerCase()
+            .includes(normalized)),
     );
-  }, [invoices, query, statusFilter]);
+  }, [invoices, query, statusFilter, today]);
 
   const selectedClient = clients.find(
     (client) => String(client.clientid) === clientid,
@@ -239,6 +243,9 @@ export function BillingPanel({
     try {
       const response = await fetch(
         `${apiUrl}/api/invoices/${invoice.inv_heaid}`,
+        {
+          headers: { Authorization: `Bearer ${user.session_token ?? ""}` },
+        },
       );
       const result = (await readApiResponse(response)) as InvoiceWithDetails;
       setInvoiceDetails(result);
@@ -268,7 +275,10 @@ export function BillingPanel({
       const createdInvoice = await readApiResponse(
         await fetch(`${apiUrl}/api/invoices`, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${user.session_token ?? ""}`,
+          },
           body: JSON.stringify({
             code,
             payment_method: paymentMethod,
@@ -315,6 +325,7 @@ export function BillingPanel({
           `${apiUrl}/api/invoices/${invoice.inv_heaid}/send-email`,
           {
             method: "POST",
+            headers: { Authorization: `Bearer ${user.session_token ?? ""}` },
           },
         ),
       );
@@ -341,7 +352,10 @@ export function BillingPanel({
       await readApiResponse(
         await fetch(`${apiUrl}/api/invoices/${pendingPayment.inv_heaid}/status`, {
           method: "PATCH",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${user.session_token ?? ""}`,
+          },
           body: JSON.stringify({ status: "pagada", update_by: user.empid }),
         }),
       );
@@ -692,7 +706,7 @@ export function BillingPanel({
             </select>
           </div>
           {visibleInvoices.length === 0 ? (
-            <p className="py-8 text-[#75675d]">No hay facturas registradas.</p>
+            <p className="py-8 text-[#75675d]">No hay facturas registradas hoy.</p>
           ) : (
             <div className="divide-y divide-[#e6dbcf]">
               {visibleInvoices.map((invoice) => (

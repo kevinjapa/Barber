@@ -1,13 +1,14 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import type { AuthenticatedUser, Product } from "../types";
-
+import Image from "next/image";
 type ProductForm = {
   name: string;
   code: string;
   stock: string;
   price: string;
   description: string;
+  image: File | null;
 };
 
 type ProductsPanelProps = {
@@ -23,6 +24,7 @@ const emptyForm: ProductForm = {
   stock: "0",
   price: "",
   description: "",
+  image: null,
 };
 
 const inputClass = "field-control mt-2 w-full px-3 py-3";
@@ -50,7 +52,13 @@ export function ProductsPanel({
   const [isSaving, setIsSaving] = useState(false);
   const [isDisabling, setIsDisabling] = useState<number | null>(null);
 
-  function updateField(field: keyof ProductForm, value: string) {
+  const getImageUrl = (imagePath: string) =>
+    imagePath.startsWith("http")
+      ? imagePath
+      : `${apiUrl.replace(/\/$/, "")}/${imagePath.replace(/^\/+/, "")}`;
+
+
+  function updateField(field: keyof ProductForm, value: string | File | null) {
     setForm((current) => ({ ...current, [field]: value }));
   }
 
@@ -69,6 +77,7 @@ export function ProductsPanel({
       stock: String(product.stock),
       price: String(product.price),
       description: product.description ?? "",
+      image: null,
     });
   }
 
@@ -127,6 +136,7 @@ export function ProductsPanel({
               price: Number(form.price),
               description: form.description,
               update_by: user.empid,
+
             }),
           }),
         );
@@ -140,6 +150,7 @@ export function ProductsPanel({
         payload.append("status", "A");
         payload.append("description", form.description);
         payload.append("created_by", String(user.empid ?? ""));
+        if (form.image) payload.append("image", form.image);
         await readApiResponse(
           await fetch(`${apiUrl}/api/products`, {
             method: "POST",
@@ -223,10 +234,25 @@ export function ProductsPanel({
             <div className="divide-y divide-[#e6dbcf]">
               {products.map((product) => (
                 <div key={product.productid} className="flex flex-col gap-4 py-5 sm:flex-row sm:items-center sm:justify-between">
-                  <div>
+                  <div className="flex min-w-0 items-center gap-4">
+                    {product.img_url ? (
+                        <Image
+                        src={getImageUrl(product.img_url)}
+                        alt={`Referencia de ${product.name}`}
+                          width={64}
+                          height={64}
+                          unoptimized
+                          className="h-16 w-16 shrink-0 object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-16 w-16 shrink-0 items-center justify-center bg-[#f4efe8] text-xs text-[#75675d]">
+                        Sin imagen
+                      </div>
+                    )}
+
                     <h4 className="font-semibold">{product.name}</h4>
                     <p className="mt-1 text-sm text-[#75675d]">Código: {product.code} · Stock: {product.stock}</p>
-                    {product.description && <p className="mt-1 text-sm text-[#75675d]">{product.description}</p>}
+                    <p className="mt-1 text-sm text-[#75675d]">Descripcion: {product.description}</p>
                   </div>
                   <div className="flex items-center justify-between gap-5 sm:justify-end">
                     <strong>${Number(product.price).toFixed(2)}</strong>
@@ -272,6 +298,38 @@ export function ProductsPanel({
               {!editingProduct && <label className="block text-sm font-semibold">Stock inicial<input required min="0" type="number" value={form.stock} onChange={(event) => updateField("stock", event.target.value)} className={inputClass} /></label>}
               <label className="block text-sm font-semibold">Precio<input required min="0" step="0.01" type="number" value={form.price} onChange={(event) => updateField("price", event.target.value)} className={inputClass} /></label>
               <label className="block text-sm font-semibold">Descripción<textarea value={form.description} onChange={(event) => updateField("description", event.target.value)} className={`${inputClass} min-h-24`} /></label>
+              
+              <label className="block text-sm font-semibold">
+                Imagen de referencia
+                <input
+                  accept="image/jpeg,image/png,image/webp"
+                  type="file"
+                  onChange={(event) =>
+                    updateField("image", event.target.files?.[0] ?? null)
+                  }
+                  className="mt-3 block w-full text-sm text-[#75675d] file:mr-4 file:border-0 file:bg-[#f4efe8] file:px-3 file:py-2 file:font-semibold file:text-[#2c2520]"
+                />
+              </label>
+              {editingProduct?.img_url && !form.image && (
+                  <Image
+                    src={getImageUrl(editingProduct.img_url)}
+                    alt={`Imagen actual de ${editingProduct.name}`}
+                    width={640}
+                    height={192}
+                    unoptimized
+                    className="h-32 w-full object-cover"
+                  />
+                )}
+              {form.image && (
+                  <Image
+                    src={URL.createObjectURL(form.image)}
+                    alt="Vista previa de la imagen seleccionada"
+                    width={640}
+                    height={192}
+                    unoptimized
+                    className="h-32 w-full object-cover"
+                  />
+                )} 
             </div>
             <div className="mt-7 flex flex-wrap gap-3">
               <button type="submit" disabled={isSaving} className="action-primary px-5 py-3 text-sm font-semibold disabled:opacity-60">{submitLabel}</button>

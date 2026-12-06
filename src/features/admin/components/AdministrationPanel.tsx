@@ -285,8 +285,9 @@ export function AdministrationPanel({
             disabled={isCreatingUser}
             className="action-primary mt-6 px-5 py-3 text-sm font-semibold disabled:opacity-60"
           >
-            {isCreatingUser ? "Guardando..." : "Guardar usuario"}
+            {isCreatingUser ? "Guardando..." : "Guardar usuario" }
           </button>
+          
         </form>
       ) : (
         <div className="panel-surface mt-8 border p-6">
@@ -332,12 +333,18 @@ export function AdministrationPanel({
                     </p>
                      <p className="mt-1 text-sm text-[#65716b]">
                       Telefono: {employee.phone || "Sin teléfono"}</p>
-                  </div>
 
+                    {/* <p > Permitir Citas: {employee.percitas ? "Visible" : "No visible"}</p>
+                    <p > Estado: {employee.estado === "A" ? "Activo" : employee.estado === "I" ? "Inactivo" : employee.estado}</p> */}
+                  </div>
+                  
                   <div className="text-sm text-[#65716b] sm:text-right">
                     <p > Contratacion: {employee.contratacion ? new Date(employee.contratacion).toLocaleDateString() : "Sin fecha"}</p>
                     <p > Permitir Citas: {employee.percitas ? "Visible" : "No visible"}</p>
-                    <p > Estado: {employee.estado === "A" ? "Activo" : employee.estado === "I" ? "Inactivo" : employee.estado}</p>
+                    <p > Usuario: {employee.user || "Sin Usuario"} </p>
+                    <p className="mt-2 text-xs font-semibold text-[#1d5b4f]">
+                       Rol: {employee.rol || "Sin Rol"}   · Estado: {employee.estado === "A" ? "Activo" : employee.estado === "I" ? "Inactivo" : employee.estado}
+                      </p>
                   </div>
                 </article>
               ))}

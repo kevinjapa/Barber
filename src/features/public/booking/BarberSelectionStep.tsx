@@ -39,10 +39,9 @@ export function BarberSelectionStep({
       ) : (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {barbers.map((barber) => {
-            const photo = getPublicMediaUrl(barber.photo_url);
+            const image = getPublicMediaUrl(barber.img_url);
             const fullName = `${barber.name} ${barber.last_name}`;
             const initials = `${barber.name[0] ?? ""}${barber.last_name[0] ?? ""}`;
-
             return (
               <button
                 key={barber.empid}
@@ -52,9 +51,9 @@ export function BarberSelectionStep({
                 className="booking-card group overflow-hidden p-4 text-left transition duration-200 hover:-translate-y-1 hover:border-[#b97848] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b97848]"
               >
                 <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-[#242a31]">
-                  {photo ? (
+                  {image ? (
                     <img
-                      src={photo}
+                      src={image}
                       alt={fullName}
                       loading="lazy"
                       className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
@@ -109,5 +108,6 @@ export function BarberSelectionStep({
         </div>
       )}
     </section>
+    
   );
 }

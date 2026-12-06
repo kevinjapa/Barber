@@ -80,7 +80,6 @@ export function ProductCatalogPage() {
             <div className="products-grid">
               {products.map((product, index) => {
                 const image = getPublicMediaUrl(product.img_url);
-
                 return (
                   <article
                     className="products-card"
@@ -107,17 +106,18 @@ export function ProductCatalogPage() {
                     </div>
 
                     <div className="products-card-content">
-                      <span className="products-card-number">
-                        PRODUCTO {String(index + 1).padStart(2, "0")}
-                      </span>
+                      <div className="products-card-info">
+                        <span className="products-card-number">
+                          PRODUCTO {String(index + 1).padStart(2, "0")}
+                        </span>
 
-                      <h3>{product.name}</h3>
+                        <h3>{product.name}</h3>
 
-                      <p className="products-card-description">
-                        {product.description ||
-                          "Un producto seleccionado para complementar tu cuidado personal."}
-                      </p>
-
+                        <p className="products-card-description">
+                          {product.description ||
+                            "Un producto seleccionado para complementar tu cuidado personal."}
+                        </p>
+                      </div>
                       <div className="products-card-bottom">
                         <div className="products-price">
                           <span>PRECIO</span>
@@ -182,6 +182,7 @@ export function ProductCatalogPage() {
           </section>
         )}
         <footer className="alva-footer">
+        {/* <footer className="customer-footer"> */}
           <Link href="/" className="alva-footer-brand">
             ALVA<span>BARBER</span>
           </Link>
@@ -194,9 +195,10 @@ export function ProductCatalogPage() {
             <Link href="/nosotros">Nosotros</Link>
             <Link href="/ubicacion">Ubicación</Link>
             <Link href="/privacidad">Privacidad</Link>
-            <Link href="/acceso">Mi cuenta</Link>
+            <Link href="/perfil">Mi cuenta</Link>
           </nav>
-        </footer>
+          <a href="/servicios">Reservar nueva cita</a>
+      </footer>
       </div>
     </SitePageShell>
   );

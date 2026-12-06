@@ -265,9 +265,16 @@ export function ClientsPanel({
                     <p className="mt-1 text-xs text-[#9b5b3b]">
                       RUC: {client.ruc}
                     </p>
+                    <p className="mt-1 text-xs text-[#9b5b3b]">
+                      Direccion: {client.address}  
+                    </p>    
+                    <p className="mt-1 text-xs text-[#9b5b3b]">
+                      Telefono: {client.phone}  
+                    </p>
                     <p className="mt-2 text-xs font-semibold text-[#1d5b4f]">
                       {client.points ?? 0} puntos · {client.completed_appointments ?? 0} visitas finalizadas
                     </p>
+
                   </div>
                   <div className="flex gap-4 text-sm font-semibold sm:shrink-0">
                     <button

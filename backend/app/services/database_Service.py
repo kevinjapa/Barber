@@ -1,4 +1,5 @@
 from collections.abc import Iterator
+from datetime import date, timedelta
 from pathlib import Path
 import time
 from typing import Optional
@@ -131,6 +132,7 @@ def get_connection() -> psycopg.Connection:
         dbname=settings.database,
         user=settings.user,
         password=settings.password,
+        options="-c timezone=America/Guayaquil",
         row_factory=dict_row,
     )
 
@@ -169,7 +171,7 @@ def list_active_services() -> Iterator[dict]:
             cursor.execute(
                 """
                 select s.serviceid, s.name, s.duration, s.price::float8 as price, s.status, s.img_url,
-                       s.description, s.created_by, s.update_by, s.update_at
+                       s.description as description, s.created_by, s.update_by, s.update_at
                 from services s
                 where s.status =true
                 order by serviceid
@@ -236,22 +238,28 @@ def list_active_employees() -> Iterator[dict]:
     with get_connection() as connection:
         with connection.cursor() as cursor:
             # cursor.execute("""select p.dni,p.name,p.last_name , p.email ,p.phone, e.empid ,e.hire_date as contratacion, e.visible as perCitas,p.address as direccion, p.status as estado from person p , employee e where e.personid=p.personid and p.status <>'I'""")
-            cursor.execute("""select p.dni,p.name,p.last_name , p.email ,p.phone, e.empid ,e.hire_date as contratacion, e.visible as perCitas,p.address as direccion, p.status as estado , p.birth_date as birth from person p , employee e where e.personid=p.personid""")
+            # cursor.execute("""select p.dni,p.name,p.last_name , p.email ,p.phone, e.empid ,e.hire_date as contratacion, e.visible as perCitas,p.address as direccion, p.status as estado , p.birth_date as birth from person p , employee e where e.personid=p.personid""")
+            cursor.execute("""select p.dni,p.name,p.last_name , p.email ,p.phone, e.empid ,e.hire_date as contratacion, e.visible as perCitas,p.address as direccion, p.status as estado , p.birth_date as birth, au.username as user, au.role as rol
+                                from employee e
+                                inner join person p
+                                    on e.personid = p.personid 
+                                left join app_user au 
+                                    on au.empid = e.empid 
+                                order by e.empid """)
             yield from cursor.fetchall()
 
 
 def list_public_employees() -> Iterator[dict]:
     with get_connection() as connection:
         with connection.cursor() as cursor:
-            cursor.execute(
-                """
-                select e.empid, e.visible, p.name, p.last_name, null::text as photo_url
-                from employee e
-                join person p on p.personid = e.personid
-                where p.status <> 'I' and e.visible=True
-                order by p.last_name, p.name, e.empid
-                """
-            )
+            cursor.execute("""
+            select e.empid, e.visible, p.name, p.last_name, ap.img_url
+            from employee e
+            join person p on p.personid = e.personid
+            join app_user as ap on e.empid = ap.empid
+            where p.status <> 'I' and e.visible=True
+            order by p.last_name, p.name, e.empid
+            """)
             yield from cursor.fetchall()
 
 def insert_client(dni:str, name:str, last_name:str, email:str, address:str, phone:str,ruc:str) -> int:
@@ -503,6 +511,42 @@ def find_employee(empid: int) -> Optional[dict]:
             return cursor.fetchone()
 
 
+def update_employee_contact(
+    user_id: int,
+    empid: int,
+    address: str,
+    phone: str,
+    email: str,
+    img_url: Optional[str] = None,
+) -> Optional[dict]:
+    with get_connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                """
+                with update_person as (
+                    update person p
+                    set address = %s, phone = %s, email = %s
+                    from employee e
+                    where e.empid = %s and p.personid = e.personid
+                    returning e.empid, p.personid, p.dni, p.name, p.last_name,
+                              p.email, p.address, p.phone
+                ), update_user as (
+                    update app_user ap
+                    set img_url = coalesce(%s, ap.img_url)
+                    from update_person up
+                    where ap.userid = %s and ap.empid = up.empid
+                    returning ap.empid, ap.img_url
+                )
+                select up.personid, up.dni, up.name, up.last_name,
+                       up.email, up.address, up.phone, uu.img_url
+                from update_person up
+                join update_user uu on uu.empid = up.empid
+                """,
+                (address, phone, email, empid, img_url, user_id),
+            )
+            return cursor.fetchone()
+
+
 def update_employee(empid: int, hire_date: str, dni: str, name: str, last_name: str, email: str, address: str, phone: str) -> bool:
     with get_connection() as connection:
         with connection.cursor() as cursor:
@@ -733,49 +777,63 @@ def get_app_user(user_id: int) -> Optional[dict]:
     with get_connection() as connection:
         with connection.cursor() as cursor:
             cursor.execute(
-                "select userid, role, empid from app_user where userid = %s",
+                "select userid, role, empid, img_url from app_user where userid = %s",
                 (user_id,),
             )
             return cursor.fetchone()
 
 
-def list_invoices(user_id: int) -> Iterator[dict]:
+def get_app_user_password(user_id: int) -> Optional[str]:
     with get_connection() as connection:
-
-        # print ("userid es: {0}", user_id)
         with connection.cursor() as cursor:
             cursor.execute(
-                # """
-                # select ih.inv_heaid, ih.code, ih.payment_method, ih.total::float8 as total,
-                #        ih.status, ih.clientid, ih.appoid,
-                #        ih.created_by, ih.update_by, ih.update_at,
-                #        p.name as client_name, p.last_name as client_last_name
-                # from invoice_header ih
-                # left join client c on c.clientid = ih.clientid
-                # left join person p on p.personid = c.personid
-                # where ih."date" = current_date
-                #   and (%s::boolean or ih.created_by = %s::int)
-                # order by ih.inv_heaid desc
-                # """, revisar
+                'select "password" from app_user where userid = %s',
+                (user_id,),
+            )
+            user = cursor.fetchone()
+            return user["password"] if user else None
+
+
+def change_app_user_password(user_id: int, password_hash: str) -> bool:
+    with get_connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                'update app_user set "password" = %s where userid = %s',
+                (password_hash, user_id),
+            )
+            return cursor.rowcount > 0
+
+
+def list_invoices(
+    user_id: int,
+    include_all: bool = False,
+    issued_on: Optional[date] = None,
+) -> Iterator[dict]:
+    with get_connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(
                 """
                 select ih.inv_heaid, ih.code, ih.payment_method, ih.total::float8 as total,
                        ih.status, ih.clientid, ih.appoid,
                        ih.created_by, ih.update_by, ih.update_at, ih.date,
                        p.name as client_name, p.last_name as client_last_name
-                from app_user au , invoice_header ih
+                from invoice_header ih
                 left join client c on c.clientid = ih.clientid
                 left join person p on p.personid = c.personid
-                where ih.created_by = au.userid
-                and au.userid = %s
+                where (%s::boolean or ih.created_by = %s)
+                  and (%s::date is null or ih.date::date = %s::date)
                 order by ih.inv_heaid desc
-
                 """,
-                (user_id,),
+                (include_all, user_id, issued_on, issued_on),
             )
             yield from cursor.fetchall()
 
 
-def find_invoice(inv_heaid: int) -> Optional[dict]:
+def find_invoice(
+    inv_heaid: int,
+    user_id: Optional[int] = None,
+    include_all: bool = False,
+) -> Optional[dict]:
     with get_connection() as connection:
         with connection.cursor() as cursor:
             cursor.execute(
@@ -788,8 +846,9 @@ def find_invoice(inv_heaid: int) -> Optional[dict]:
                 left join client c on c.clientid = ih.clientid
                 left join person p on p.personid = c.personid
                 where ih.inv_heaid = %s
+                  and (%s::boolean or ih.created_by = %s)
                 """,
-                (inv_heaid,),
+                (inv_heaid, include_all, user_id),
             )
             invoice = cursor.fetchone()
             if invoice is None:
@@ -810,6 +869,351 @@ def find_invoice(inv_heaid: int) -> Optional[dict]:
             )
             invoice["details"] = cursor.fetchall()
             return invoice
+
+
+def get_dashboard_invoice_summary(
+    user_id: int,
+    employee_id: Optional[int],
+    include_all: bool,
+    report_date: date,
+) -> dict:
+    with get_connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                """
+                select count(*) filter (
+                           where date::date = %s and (%s::boolean or created_by = %s)
+                       )::integer as invoice_count,
+                       count(*) filter (
+                           where date::date = %s and status = 'P'
+                             and (%s::boolean or created_by = %s)
+                       )::integer as paid_count,
+                       count(*) filter (
+                           where date::date = %s and status = 'D'
+                             and (%s::boolean or created_by = %s)
+                       )::integer as pending_count,
+                       count(*) filter (
+                           where date::date = %s and status = 'C'
+                             and (%s::boolean or created_by = %s)
+                       )::integer as cancelled_count,
+                       count(*) filter (
+                           where date::date = %s and status not in ('P', 'D', 'C')
+                             and (%s::boolean or created_by = %s)
+                       )::integer as other_count,
+                       coalesce(sum(total) filter (
+                           where status = 'P'
+                             and coalesce(update_at::date, date::date) = %s
+                             and (%s::boolean or update_by = %s
+                                  or (update_by is null and created_by = %s))
+                       ), 0)::float8 as revenue,
+                       coalesce(sum(total) filter (
+                           where date::date = %s and status = 'D'
+                             and (%s::boolean or created_by = %s)
+                       ), 0)::float8 as pending_balance,
+                       coalesce(sum(total) filter (
+                           where date::date = %s and status = 'C'
+                             and (%s::boolean or created_by = %s)
+                       ), 0)::float8 as cancelled_amount,
+                       coalesce(sum(total) filter (
+                           where date::date = %s and status in ('P', 'D')
+                             and (%s::boolean or created_by = %s)
+                       ), 0)::float8 as issued_total
+                from invoice_header
+                """,
+                (
+                    report_date, include_all, user_id,
+                    report_date, include_all, user_id,
+                    report_date, include_all, user_id,
+                    report_date, include_all, user_id,
+                    report_date, include_all, user_id,
+                    report_date, include_all, employee_id, user_id,
+                    report_date, include_all, user_id,
+                    report_date, include_all, user_id,
+                    report_date, include_all, user_id,
+                ),
+            )
+            summary = cursor.fetchone()
+            cursor.execute(
+                """
+                select ih.inv_heaid, ih.code, ih.payment_method,
+                       ih.total::float8 as total, ih.status, ih.date,
+                       ih.clientid, ih.appoid, ih.created_by,
+                       p.name as client_name, p.last_name as client_last_name
+                from invoice_header ih
+                left join client c on c.clientid = ih.clientid
+                left join person p on p.personid = c.personid
+                where ih.date::date = %s
+                  and (%s::boolean or ih.created_by = %s)
+                order by ih.inv_heaid desc
+                limit 5
+                """,
+                (report_date, include_all, user_id),
+            )
+            summary["recent_invoices"] = cursor.fetchall()
+            return summary
+
+
+def get_dashboard_invoice_report(
+    user_id: int,
+    employee_id: Optional[int],
+    include_all: bool,
+    start_date: date,
+    end_date: date,
+    granularity: str,
+) -> dict:
+    if start_date > end_date:
+        raise ValueError("La fecha inicial no puede ser posterior a la fecha final")
+    if granularity not in {"day", "month"}:
+        raise ValueError("Granularidad del reporte inválida")
+
+    with get_connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                """
+                with scoped_invoices as (
+                    select *, coalesce(update_at::date, date::date) as collected_date
+                    from invoice_header
+                    where (
+                        date::date between %s and %s
+                        and (%s::boolean or created_by = %s)
+                    ) or (
+                        status = 'P'
+                        and coalesce(update_at::date, date::date) between %s and %s
+                        and (%s::boolean or update_by = %s
+                             or (update_by is null and created_by = %s))
+                    )
+                )
+                select count(*) filter (
+                           where date::date between %s and %s
+                             and (%s::boolean or created_by = %s)
+                       )::integer as invoice_count,
+                       count(*) filter (
+                           where date::date between %s and %s and status = 'P'
+                             and (%s::boolean or created_by = %s)
+                       )::integer as paid_count,
+                       count(*) filter (
+                           where date::date between %s and %s and status = 'D'
+                             and (%s::boolean or created_by = %s)
+                       )::integer as pending_count,
+                       count(*) filter (
+                           where date::date between %s and %s and status = 'C'
+                             and (%s::boolean or created_by = %s)
+                       )::integer as cancelled_count,
+                       count(*) filter (
+                           where date::date between %s and %s
+                             and status not in ('P', 'D', 'C')
+                             and (%s::boolean or created_by = %s)
+                       )::integer as other_count,
+                       coalesce(sum(total) filter (
+                           where status = 'P' and collected_date between %s and %s
+                             and (%s::boolean or update_by = %s
+                                  or (update_by is null and created_by = %s))
+                       ), 0)::float8 as revenue,
+                       coalesce(sum(total) filter (
+                           where date::date between %s and %s and status = 'D'
+                             and (%s::boolean or created_by = %s)
+                       ), 0)::float8 as pending_balance,
+                       coalesce(sum(total) filter (
+                           where date::date between %s and %s and status = 'C'
+                             and (%s::boolean or created_by = %s)
+                       ), 0)::float8 as cancelled_amount,
+                       coalesce(sum(total) filter (
+                           where date::date between %s and %s and status in ('P', 'D')
+                             and (%s::boolean or created_by = %s)
+                       ), 0)::float8 as issued_total
+                from scoped_invoices
+                """,
+                (
+                    start_date, end_date, include_all, user_id,
+                    start_date, end_date, include_all, employee_id, user_id,
+                    start_date, end_date, include_all, user_id,
+                    start_date, end_date, include_all, user_id,
+                    start_date, end_date, include_all, user_id,
+                    start_date, end_date, include_all, user_id,
+                    start_date, end_date, include_all, user_id,
+                    start_date, end_date, include_all, employee_id, user_id,
+                    start_date, end_date, include_all, user_id,
+                    start_date, end_date, include_all, user_id,
+                    start_date, end_date, include_all, user_id,
+                ),
+            )
+            summary = cursor.fetchone()
+
+            cursor.execute(
+                """
+                with issued as (
+                    select date_trunc(%s, date::timestamp)::date as bucket,
+                           count(*)::integer as invoice_count,
+                           coalesce(sum(total) filter (where status = 'D'), 0)::float8
+                               as pending_balance
+                    from invoice_header
+                    where date::date between %s and %s
+                      and (%s::boolean or created_by = %s)
+                    group by bucket
+                ),
+                collected as (
+                    select date_trunc(
+                               %s, coalesce(update_at::date, date::date)::timestamp
+                           )::date
+                               as bucket,
+                           coalesce(sum(total), 0)::float8 as revenue
+                    from invoice_header
+                    where status = 'P'
+                      and coalesce(update_at::date, date::date) between %s and %s
+                      and (%s::boolean or update_by = %s
+                           or (update_by is null and created_by = %s))
+                    group by bucket
+                )
+                select coalesce(issued.bucket, collected.bucket) as bucket,
+                       coalesce(collected.revenue, 0)::float8 as revenue,
+                       coalesce(issued.pending_balance, 0)::float8 as pending_balance,
+                       coalesce(issued.invoice_count, 0)::integer as invoice_count
+                from issued
+                full outer join collected on collected.bucket = issued.bucket
+                order by bucket
+                """,
+                (
+                    granularity, start_date, end_date, include_all, user_id,
+                    granularity, start_date, end_date, include_all, employee_id, user_id,
+                ),
+            )
+            trend_rows = cursor.fetchall()
+
+            employees = []
+            if include_all:
+                cursor.execute(
+                    """
+                    with issued as (
+                        select au.empid,
+                               count(*)::integer as invoice_count,
+                               count(*) filter (where ih.status = 'P')::integer as paid_count,
+                               count(*) filter (where ih.status = 'D')::integer as pending_count,
+                               count(*) filter (where ih.status = 'C')::integer as cancelled_count,
+                               count(*) filter (
+                                   where ih.status not in ('P', 'D', 'C')
+                               )::integer as other_count,
+                               coalesce(sum(ih.total) filter (where ih.status = 'D'), 0)::float8
+                                   as pending_balance
+                        from app_user au
+                        join invoice_header ih on ih.created_by = au.userid
+                        where ih.date::date between %s and %s
+                        group by au.empid
+                    ),
+                    collected as (
+                        select coalesce(ih.update_by, au.empid) as empid,
+                               count(*)::integer as paid_count,
+                               coalesce(sum(ih.total), 0)::float8 as revenue
+                        from invoice_header ih
+                        left join app_user au on au.userid = ih.created_by
+                        where ih.status = 'P'
+                          and coalesce(ih.update_at::date, ih.date::date) between %s and %s
+                        group by coalesce(ih.update_by, au.empid)
+                    )
+                    select e.empid,
+                           string_agg(distinct au.username, ', ') as username,
+                           p.name as employee_name, p.last_name as employee_last_name,
+                           coalesce(issued.invoice_count, 0)::integer as invoice_count,
+                           coalesce(issued.paid_count, 0)::integer as paid_count,
+                           coalesce(issued.pending_count, 0)::integer as pending_count,
+                           coalesce(issued.cancelled_count, 0)::integer as cancelled_count,
+                           coalesce(issued.other_count, 0)::integer as other_count,
+                           coalesce(collected.paid_count, 0)::integer as collected_count,
+                           coalesce(collected.revenue, 0)::float8 as revenue,
+                           coalesce(issued.pending_balance, 0)::float8 as pending_balance
+                    from employee e
+                    join person p on p.personid = e.personid
+                    left join app_user au on au.empid = e.empid
+                    left join issued on issued.empid = e.empid
+                    left join collected on collected.empid = e.empid
+                    where p.status <> 'I'
+                    group by e.empid, p.name, p.last_name, issued.invoice_count,
+                             issued.paid_count, issued.pending_count, issued.cancelled_count,
+                             issued.other_count, issued.pending_balance,
+                             collected.paid_count, collected.revenue
+                    order by revenue desc, p.last_name, p.name
+                    """,
+                    (start_date, end_date, start_date, end_date),
+                )
+                employees = cursor.fetchall()
+
+            cursor.execute(
+                """
+                select inv_heaid, code, operation_date, operation, status,
+                       total::float8 as amount, payment_method, client_name, client_last_name, created_by, empid, emp_name, emp_lastname
+                from (
+                    select ih.inv_heaid, ih.code, ih.date::date as operation_date,
+                           'issued'::text as operation, ih.status, ih.total,
+                           ih.payment_method, p.name as client_name,
+                           p.last_name as client_last_name, ih.created_by, e.empid, p2.name as emp_name, p2.last_name as emp_lastname
+                    from invoice_header ih
+                    left join client c on c.clientid = ih.clientid
+                    left join person p on p.personid = c.personid
+                    left join employee e on e.empid = ih.created_by 
+                    left join person p2 on p2.personid = e.personid 
+                    where ih.date::date between %s and %s
+                      and (%s::boolean or ih.created_by = %s)
+                    union all
+                    select ih.inv_heaid, ih.code,
+                           coalesce(ih.update_at::date, ih.date::date) as operation_date,
+                           'collected'::text as operation, ih.status, ih.total,
+                           ih.payment_method, p.name as client_name,
+                           p.last_name as client_last_name, ih.created_by, e.empid, p2.name as emp_name, p2.last_name as emp_lastname
+                    from invoice_header ih
+                    left join client c on c.clientid = ih.clientid
+                    left join person p on p.personid = c.personid
+                    left join employee e on e.empid = ih.created_by 
+                    left join person p2 on p2.personid = e.personid 
+                    where ih.status = 'P'
+                      and coalesce(ih.update_at::date, ih.date::date) between %s and %s
+                      and (%s::boolean or ih.update_by = %s
+                           or (ih.update_by is null and ih.created_by = %s))
+                ) operations
+                order by operation_date desc, inv_heaid desc, operation
+                """,
+                (
+                    start_date, end_date, include_all, user_id,
+                    start_date, end_date, include_all, employee_id, user_id,
+                ),
+            )
+            transactions = cursor.fetchall()
+
+    trend_by_date = {
+        row["bucket"].isoformat(): {
+            "revenue": row["revenue"],
+            "pending_balance": row["pending_balance"],
+            "invoice_count": row["invoice_count"],
+        }
+        for row in trend_rows
+    }
+    trend = []
+    current = start_date.replace(day=1) if granularity == "month" else start_date
+    last = end_date.replace(day=1) if granularity == "month" else end_date
+    while current <= last:
+        key = current.isoformat()
+        trend.append(
+            {
+                "period": key,
+                **trend_by_date.get(
+                    key,
+                    {"revenue": 0.0, "pending_balance": 0.0, "invoice_count": 0},
+                ),
+            }
+        )
+        if granularity == "month":
+            current = (
+                current.replace(year=current.year + 1, month=1)
+                if current.month == 12
+                else current.replace(month=current.month + 1)
+            )
+        else:
+            current += timedelta(days=1)
+
+    return {
+        "summary": summary,
+        "trend": trend,
+        "employees": employees,
+        "transactions": transactions,
+    }
 
 
 def update_invoice_status(inv_heaid: int, invoice_status: str, update_by: int) -> bool:
@@ -908,7 +1312,10 @@ def insert_appointment(date:str, start_time:time,end_time:time, description:str,
             )
 
 
-def list_active_appointments() -> Iterator[dict]:
+def list_active_appointments(
+    employee_id: Optional[int],
+    include_all: bool,
+) -> Iterator[dict]:
     with get_connection() as connection:
         with connection.cursor() as cursor:
             cursor.execute(
@@ -923,8 +1330,10 @@ def list_active_appointments() -> Iterator[dict]:
                 join client c on c.clientid = a.clientid
                 join person cp on cp.personid = c.personid
                 where a.status <> 'I'
+                  and (%s::boolean or a.empid = %s)
                 order by a.date, a.start_time, a.appoid
-                """
+                """,
+                (include_all, employee_id),
             )
             yield from cursor.fetchall()
 

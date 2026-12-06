@@ -1,5 +1,7 @@
 from collections import defaultdict
+from datetime import date, datetime, timedelta
 from time import monotonic
+from zoneinfo import ZoneInfo
 from fastapi import FastAPI, HTTPException, Request, status, UploadFile, File, Form, BackgroundTasks
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -17,7 +19,7 @@ from .services.billing_service import (
     create_invoice as create_invoice_service,
     mark_invoice_as_paid,
 )
-from .services.database_service import (
+from .services.database_Service import (
     deactivate_client,
     deactivate_employee,
     deactivate_person,
@@ -52,6 +54,7 @@ from .services.database_service import (
     update_appointment_status,
     update_person,
     update_product,
+    update_employee_contact,
     update_service,
     deactivate_appointment,
     create_public_appointment,
@@ -70,10 +73,14 @@ from .services.database_service import (
     create_client_account,
     login_client_account,
     login,
+    get_app_user_password,
+    change_app_user_password,
+    get_dashboard_invoice_report,
+    get_dashboard_invoice_summary,
 )
 
 from .services.password_service import hash_password
-from .services.media_service import upload_image, delete_image
+from .services.media_service import upload_image, upload_profile_image, delete_image
 from .services.email_service import send_email
 
 PERSON_NOT_FOUND = "Persona no encontrada"
@@ -81,6 +88,7 @@ EMPLOYEE_NOT_FOUND = "Empleado no encontrado"
 CLIENT_NOT_FOUND = "Cliente no encontrado"
 
 app= FastAPI()
+BUSINESS_TIMEZONE = ZoneInfo("America/Guayaquil")
 baseDir=Path(__file__).parent.parent
 TEMPLATES_DIR = baseDir / "app/templates"
 ASSETS_DIR = baseDir / "app/assets"
@@ -94,6 +102,7 @@ class ServiceCreate(BaseModel):
     duration: int
     price: float
     status: bool
+    description: str = ""
 
 class Service(ServiceCreate):
     serviceid: int
@@ -123,6 +132,11 @@ class RewardPromotionStatus(BaseModel):
 
 class RewardRedeemRequest(BaseModel):
     promotionid: int = Field(gt=0)
+
+
+class AdminPasswordChange(BaseModel):
+    current_password: str = Field(min_length=1, max_length=128)
+    new_password: str = Field(min_length=8, max_length=128)
 
 
 class ProductCreate(BaseModel):
@@ -252,6 +266,23 @@ def require_admin(request: Request) -> None:
     user = get_app_user(userid)
     if user is None or user["role"] != "adm":
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Se requiere un usuario administrador")
+
+
+def get_authenticated_app_user(request: Request) -> dict:
+    token = request.headers.get("authorization", "").removeprefix("Bearer ").strip()
+    userid = _admin_sessions.get(token)
+    if not userid:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Sesión inválida o expirada",
+        )
+    user = get_app_user(userid)
+    if user is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Usuario de sesión no encontrado",
+        )
+    return user
 
 
 def require_client_session(request: Request, clientid: int) -> None:
@@ -393,9 +424,7 @@ def create_product(
     description: str = Form(...),
     created_by: int = Form(...),
     image: Optional[UploadFile] = File(None)) -> dict[str, str]:
-    img_url = None
-    if image:
-        img_url = upload_image(image)
+    img_url = upload_image(image) if image else None
     try:
         insert_product(name, code, stock, price, status, description, created_by, img_url)
     except Exception as e:
@@ -407,7 +436,6 @@ def create_product(
 @app.get("/api/products")
 def get_products():
     return list_products()
-
 
 @app.get("/api/products/{productid}")
 def get_product(productid: int):
@@ -694,31 +722,53 @@ def delete_client(clientid: int):
 
 # Facturacion: cabecera y detalles en una sola transaccion
 @app.post("/api/invoices", status_code=status.HTTP_201_CREATED)
-def create_invoice(invoice: InvoiceCreate):
+def create_invoice(invoice: InvoiceCreate, request: Request):
+    user = get_authenticated_app_user(request)
     try:
-        return create_invoice_service(invoice)
+        authorized_invoice = invoice.model_copy(
+            update={"user_id": user["userid"]},
+        )
+        return create_invoice_service(authorized_invoice)
     except ValueError as error:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error)) from error
 
 
 @app.get("/api/invoices")
-def get_invoices(user_id: int):
-    # app_user = get_app_user(user_id)
-    # if app_user is None:
-    #     raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Usuario inválido")
-    return list_invoices(user_id)
+def get_invoices(request: Request, issued_on: Optional[date] = None):
+    user = get_authenticated_app_user(request)
+    return list_invoices(
+        user["userid"],
+        include_all=user["role"] == "adm",
+        issued_on=issued_on or datetime.now(BUSINESS_TIMEZONE).date(),
+    )
 
 
 @app.get("/api/invoices/{inv_heaid}")
-def get_invoice(inv_heaid: int):
-    invoice = find_invoice(inv_heaid)
+def get_invoice(inv_heaid: int, request: Request):
+    user = get_authenticated_app_user(request)
+    invoice = find_invoice(
+        inv_heaid,
+        user_id=user["userid"],
+        include_all=user["role"] == "adm",
+    )
     if invoice is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Factura no encontrada")
     return invoice
 
 
 @app.patch("/api/invoices/{inv_heaid}/status")
-def change_invoice_status(inv_heaid: int, invoice: dict):
+def change_invoice_status(inv_heaid: int, invoice: dict, request: Request):
+    user = get_authenticated_app_user(request)
+    owned_invoice = find_invoice(
+        inv_heaid,
+        user_id=user["userid"],
+        include_all=user["role"] == "adm",
+    )
+    if owned_invoice is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Factura no encontrada")
+    if not user["empid"]:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="El usuario no tiene un empleado asociado")
+
     invoice_status = invoice.get("status")
     if invoice_status not in {"D", "P", "C", "pendiente", "pagada", "cancelada"}:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Estado de factura inválido")
@@ -728,25 +778,101 @@ def change_invoice_status(inv_heaid: int, invoice: dict):
         status_code = "D"
     else:
         status_code = "C"
-    update_by = invoice.get("update_by")
-    if not isinstance(update_by, int) or update_by <= 0:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="update_by es obligatorio")
     if status_code == "P":
         try:
-            mark_invoice_as_paid(inv_heaid, update_by)
+            mark_invoice_as_paid(inv_heaid, user["empid"])
         except LookupError as error:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
         except ValueError as error:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error)) from error
         return {"status": "ok", "message": "Factura marcada como pagada correctamente"}
-    if not update_invoice_status(inv_heaid, status_code, update_by):
+    if not update_invoice_status(inv_heaid, status_code, user["empid"]):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Factura no encontrada")
     return {"status": "ok", "message": "Estado de factura actualizado correctamente"}
 
+
+@app.get("/api/dashboard/report")
+def get_dashboard_report(
+    request: Request,
+    period: str = "month",
+    start_date: Optional[date] = None,
+    end_date: Optional[date] = None,
+):
+    user = get_authenticated_app_user(request)
+    today = datetime.now(BUSINESS_TIMEZONE).date()
+
+    if period == "today":
+        report_start = report_end = today
+    elif period == "week":
+        report_start = today - timedelta(days=today.weekday())
+        report_end = today
+    elif period == "month":
+        report_start = today.replace(day=1)
+        report_end = today
+    elif period == "year":
+        report_start = today.replace(month=1, day=1)
+        report_end = today
+    elif period == "custom":
+        if start_date is None or end_date is None:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Debes indicar las fechas inicial y final del período personalizado",
+            )
+        report_start, report_end = start_date, end_date
+    else:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Período inválido",
+        )
+
+    if report_start > report_end:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="La fecha inicial no puede ser posterior a la fecha final",
+        )
+
+    granularity = (
+        "month"
+        if period == "year"
+        or (report_end - report_start).days > 62
+        else "day"
+    )
+    report = get_dashboard_invoice_report(
+        user["userid"],
+        user["empid"],
+        include_all=user["role"] == "adm",
+        start_date=report_start,
+        end_date=report_end,
+        granularity=granularity,
+    )
+
+    return {
+        "period": period,
+        "start_date": report_start,
+        "end_date": report_end,
+        "granularity": granularity,
+        **report,
+    }
+
 # Citas
+@app.get("/api/dashboard/summary")
+def get_dashboard_summary(request: Request):
+    user = get_authenticated_app_user(request)
+    return get_dashboard_invoice_summary(
+        user["userid"],
+        user["empid"],
+        include_all=user["role"] == "adm",
+        report_date=datetime.now(BUSINESS_TIMEZONE).date(),
+    )
+
+
 @app.get("/api/appointments")
-def get_appointments():
-    return list_active_appointments()
+def get_appointments(request: Request):
+    user = get_authenticated_app_user(request)
+    return list_active_appointments(
+        user["empid"],
+        include_all=user["role"] == "adm",
+    )
 
 
 @app.get("/api/public/appointments")
@@ -857,7 +983,6 @@ def create_appuser(appuser: dict) -> dict[str, str]:
 @app.post("/api/login")
 def login_result(credentials: dict) -> dict[str, object]:
     very_pass = PasswordHasher()
-    # user = login(credentials["username"], credentials["password"])
     user = login(credentials["username"])
     if user is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Credenciales inválidas")
@@ -869,12 +994,12 @@ def login_result(credentials: dict) -> dict[str, object]:
             detail="Credenciales inválidas"
         )
     session_token = token_urlsafe(32)
-    _admin_sessions[session_token] = user["userid"]
+    _admin_sessions[session_token] = user["userid"]   
     return {
         "status": "ok","message": "Login successful","username": user["username"],
         "last_name": user["last_name"],"role": user["role"],
         "userid": user["userid"], "empid": user["empid"],
-        "session_token": session_token,
+        "session_token": session_token, "name":user["name"]
     }
 
 
@@ -886,10 +1011,144 @@ def logout(request: Request):
     return {"status": "ok"}
 
 
+@app.get("/api/me/profile")
+def get_my_profile(request: Request):
+    user = get_authenticated_app_user(request)
+    employee_id = user.get("empid")
+    if not employee_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="El usuario no tiene un perfil de empleado asociado",
+        )
+
+    profile = find_employee(employee_id)
+    if profile is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=EMPLOYEE_NOT_FOUND)
+    return {
+        "name": profile["name"],
+        "last_name": profile["last_name"],
+        "dni": profile["dni"],
+        "address": profile["address"] or "",
+        "phone": profile["phone"] or "",
+        "email": profile["email"] or "",
+        "img_url": user.get("img_url"),
+    }
+
+
+@app.put("/api/me/profile")
+def update_my_profile(
+    request: Request,
+    address: str = Form(..., max_length=500),
+    phone: str = Form(..., max_length=30),
+    email: str = Form(..., min_length=1, max_length=160),
+    image: Optional[UploadFile] = File(None),
+):
+    user = get_authenticated_app_user(request)
+    employee_id = user.get("empid")
+    if not employee_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="El usuario no tiene un perfil de empleado asociado",
+        )
+
+    img_url = None
+    if image is not None and image.filename:
+        try:
+            img_url = upload_profile_image(image)
+        except ValueError as error:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=str(error),
+            ) from error
+
+    try:
+        updated_profile = update_employee_contact(
+            user["userid"],
+            employee_id,
+            address,
+            phone,
+            email,
+            img_url,
+        )
+    except Exception:
+        if img_url:
+            delete_image(img_url)
+        raise
+
+    if updated_profile is None:
+        if img_url:
+            delete_image(img_url)
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=EMPLOYEE_NOT_FOUND,
+        )
+
+    previous_img_url = user.get("img_url")
+    if (
+        img_url
+        and previous_img_url
+        and Path(previous_img_url).parent == Path("uploads/profiles")
+    ):
+        delete_image(previous_img_url)
+
+    return {
+        "name": updated_profile["name"],
+        "last_name": updated_profile["last_name"],
+        "dni": updated_profile["dni"],
+        "address": updated_profile["address"] or "",
+        "phone": updated_profile["phone"] or "",
+        "email": updated_profile["email"] or "",
+        "img_url": updated_profile["img_url"],
+    }
+
+
+@app.post("/api/admin/change-password", status_code=status.HTTP_201_CREATED)
+def change_admin_password(password_change: AdminPasswordChange, request: Request):
+    token = request.headers.get("authorization", "").removeprefix("Bearer ").strip()
+    userid = _admin_sessions.get(token)
+    password_hash = get_app_user_password(userid)
+    try:
+        if password_hash is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Contrasena Actual Incorrecta")
+        PasswordHasher().verify(password_hash, password_change.current_password)
+    except VerifyMismatchError as error:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))  
+    if not change_app_user_password(userid, hash_password(password_change.new_password)):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="La contraseña actual es incorrecta")
+    return {"status": "ok", "message": "Contraseña actualizada correctamente"}
+      
+    # password_hash = get_app_user_password(userid)
+    # if password_hash is None:
+    #     raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Usuario no encontrado")
+
+    # try:
+    #     PasswordHasher().verify(password_hash, password_change.current_password)
+    # except VerifyMismatchError as error:
+    #     raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="La contraseña actual es incorrecta") from error
+
+    # if not change_app_user_password(userid, hash_password(password_change.new_password)):
+    #     raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Usuario no encontrado")
+    # return {"status": "ok", "message": "Contraseña actualizada correctamente"}
+
+
 # send email 
 @app.post("/api/invoices/{invoice_id}/send-email")
-def send_invoice(invoice_id: int, background_tasks: BackgroundTasks):
-    invoice= get_invoice(invoice_id)
+def send_invoice(
+    invoice_id: int,
+    request: Request,
+    background_tasks: BackgroundTasks,
+):
+    user = get_authenticated_app_user(request)
+    invoice = find_invoice(
+        invoice_id,
+        user_id=user["userid"],
+        include_all=user["role"] == "adm",
+    )
+    if invoice is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Factura no encontrada",
+        )
     background_tasks.add_task(process_mail, invoice)
     return {"status": "ok", "message": "Email sending in progress"}
 

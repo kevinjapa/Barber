@@ -198,8 +198,6 @@ export function ServiceDirectoryPage() {
                     className="services-card"
                     key={service.serviceid}
                   >
-                    
-
                     <div className="services-card-image">
                       {image ? (
                         <img
@@ -217,22 +215,20 @@ export function ServiceDirectoryPage() {
 
                       <div className="services-image-overlay" />
                     </div>
+                  <div className="services-card-content">
+                      <div className="services-card-info">
+                        <span className="services-card-number">
+                          {String(index + 1).padStart(2, "0")} /{" "}
+                          {String(filteredServices.length).padStart(2, "0")}
+                        </span>
 
-                    
-
-                    <div className="services-card-content">
-                      <span className="services-card-number">
-                        {String(index + 1).padStart(2, "0")} /{" "}
-                        {String(filteredServices.length).padStart(2, "0")}
-                      </span>
-
-                      <div className="services-card-main">
-                        <h3>{service.name}</h3>
-
-                        <p className="services-card-description">
-                          {service.description ||
-                            "Un servicio personalizado para renovar tu estilo."}
-                        </p>
+                        <div className="services-card-main">
+                          <h3>{service.name}</h3>
+                          <p className="services-card-description">
+                            {service.description
+                              || "Un servicio personalizado para renovar tu estilo."}
+                          </p>
+                        </div>
                       </div>
 
                       <div className="services-card-footer">
@@ -290,20 +286,22 @@ export function ServiceDirectoryPage() {
         </section>
       </div>
       <footer className="alva-footer">
-        <Link href="/" className="alva-footer-brand">
-          ALVA<span>BARBER</span>
-        </Link>
+        {/* <footer className="customer-footer"> */}
+          <Link href="/" className="alva-footer-brand">
+            ALVA<span>BARBER</span>
+          </Link>
 
-        <span className="alva-footer-copy">
-          © {new Date().getFullYear()} ALVA BARBER
-        </span>
+          <span className="alva-footer-copy">
+            © {new Date().getFullYear()} ALVA BARBER
+          </span>
 
-        <nav aria-label="Enlaces del pie de página">
-          <Link href="/nosotros">Nosotros</Link>
-          <Link href="/ubicacion">Ubicación</Link>
-          <Link href="/privacidad">Privacidad</Link>
-          <Link href="/acceso">Mi cuenta</Link>
-        </nav>
+          <nav aria-label="Enlaces del pie de página">
+            <Link href="/nosotros">Nosotros</Link>
+            <Link href="/ubicacion">Ubicación</Link>
+            <Link href="/privacidad">Privacidad</Link>
+            <Link href="/perfil">Mi cuenta</Link>
+          </nav>
+          <a href="/servicios">Reservar nueva cita</a>
       </footer>
     </SitePageShell>
   );

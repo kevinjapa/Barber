@@ -10,11 +10,11 @@ type PanelNavigationProps = {
   user: AuthenticatedUser;
   activeSection: PanelSection;
   onSectionChange: (section: PanelSection) => void;
-  onLogout: () => void;
 };
 
 const navigationItems: NavigationItem[] = [
   { id: "dashboard", label: "Resumen", description: "Vista general" },
+  { id: "statistics", label: "Estadísticas", description: "Historial de movimientos" },
   { id: "appointments", label: "Citas", description: "Agenda del día" },
   { id: "clients", label: "Clientes", description: "Directorio" },
   { id: "services", label: "Servicios", description: "Catálogo" },
@@ -26,7 +26,6 @@ export function PanelNavigation({
   user,
   activeSection,
   onSectionChange,
-  onLogout,
 }: PanelNavigationProps) {
   const items =
     user.role === "adm"
@@ -72,19 +71,6 @@ export function PanelNavigation({
             </button>
           ))}
         </nav>
-        <div className="border-t border-[#376d62] pt-5">
-          <p className="text-xs uppercase tracking-[0.16em] text-[#b7d0c8]">
-            Sesión activa
-          </p>
-          <p className="mt-2 truncate text-sm font-semibold">{user.username}</p>
-          <button
-            type="button"
-            onClick={onLogout}
-            className="mt-4 text-sm font-semibold text-[#f2ad8e] hover:text-[#fffaf4]"
-          >
-            Cerrar sesión
-          </button>
-        </div>
       </aside>
       <div className="mobile-nav -mx-1 mb-1 flex w-[calc(100%+0.5rem)] items-center gap-2 overflow-x-auto border border-[#dce3dd] bg-white p-2 shadow-sm lg:hidden">
         {items.map((item) => (

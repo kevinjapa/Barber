@@ -3736,7 +3736,8 @@ textarea::placeholder,
 .alva-team-avatar {
   border-color: #a8c8ea !important;
   background: #f2f7fc !important;
-  color: #13284a !important;
+  /* color: #13284a !important; */
+  color: #eef1f5 !important;
 }
 
 .public-map {
@@ -5478,12 +5479,6 @@ html body .booking-shell.booking-shell .booking-time-booked {
 /* Mejoras de css para la presentacion de los Servicios */
 
 
-
-/* =========================================
-   ALVA BARBER - CATÁLOGO DE SERVICIOS
-   Compatible con PublicDirectoryPage.tsx
-========================================= */
-
 .services-page {
   --services-bg: var(--alva-bg);
   --services-surface: var(--alva-panel);
@@ -5498,6 +5493,8 @@ html body .booking-shell.booking-shell .booking-time-booked {
   margin-top: 0;
   color: var(--services-text);
   box-sizing: border-box;
+  max-width: 100%;
+  overflow-x: clip;
 }
 
 .services-page *,
@@ -5739,7 +5736,7 @@ html body .booking-shell.booking-shell .booking-time-booked {
 .services-card-image {
   position: relative;
   width: 100%;
-  height: 165px;
+  height: 250px;
   overflow: hidden;
   background: var(--services-surface-hover);
 }
@@ -5755,6 +5752,14 @@ html body .booking-shell.booking-shell .booking-time-booked {
 
 .services-card:hover .services-card-image img {
   transform: scale(1.04);
+}
+
+.services-card:hover .services-card-info {
+  background: color-mix(in srgb, var(--services-surface-hover) 70%, transparent);
+}
+
+.services-card:hover .services-card-footer {
+  background: var(--services-surface-hover);
 }
 
 .services-image-overlay {
@@ -5789,10 +5794,27 @@ html body .booking-shell.booking-shell .booking-time-booked {
 
 /* CONTENIDO */
 
-.services-card-content {
+/* .services-card-content {
   display: flex;
   flex-direction: column;
   padding: 17px 18px 15px;
+} */
+ .services-card-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  margin-top: -110px;
+  padding: 0;
+}
+
+.services-card-info {
+  padding: 17px 18px 14px;
+  background: rgba(35, 40, 48, 0.7); /* respaldo para navegadores antiguos */
+  background: color-mix(in srgb, var(--services-surface) 60%, transparent);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px); /* opcional: quítalo si quieres la foto 100% nítida */
+  transition: background .3s ease;
 }
 
 .services-card-number {
@@ -5817,7 +5839,9 @@ html body .booking-shell.booking-shell .booking-time-booked {
   min-height: 0;
   margin: 8px 0 15px;
   overflow: hidden;
-  color: var(--services-muted);
+  /* color: var(--services-muted); */
+  color: var(--services-text);
+  opacity: .8;
   font-size: 12px;
   line-height: 1.65;
   -webkit-line-clamp: 2;
@@ -5831,8 +5855,11 @@ html body .booking-shell.booking-shell .booking-time-booked {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin-top: auto;
-  padding-top: 12px;
+  /* margin-top: auto; */
+  margin-top: 0;
+  /* padding-top: 12px; */
+  padding: 12px 18px 15px;
+  background: var(--services-surface);
   border-top: 1px solid var(--services-border);
 }
 
@@ -5909,7 +5936,7 @@ html body .booking-shell.booking-shell .booking-time-booked {
   }
 
   .services-card-image {
-    height: 155px;
+    height: 235px;
   }
 }
 
@@ -5921,14 +5948,9 @@ html body .booking-shell.booking-shell .booking-time-booked {
     gap: 12px;
   }
 
-  .services-card-image {
-    height: 125px;
-  }
-
-  .services-card-content {
-    padding: 13px 12px;
-  }
-
+  .services-card-image { height: 185px; }
+  .services-card-content { margin-top: -90px; }
+  .services-card-info { padding: 13px 12px; }
   .services-card-main h3 {
     font-size: 18px;
   }
@@ -5942,6 +5964,7 @@ html body .booking-shell.booking-shell .booking-time-booked {
     align-items: flex-start;
     flex-direction: column;
     gap: 11px;
+    padding: 11px 12px 13px;
   }
 
   .services-card-meta {
@@ -5973,14 +5996,64 @@ html body .booking-shell.booking-shell .booking-time-booked {
   }
 }
 
+@media (max-width: 800px) {
 
+  /* Introducción en una sola columna */
+  .services-intro {
+    grid-template-columns: 1fr;
+    gap: 28px;
+    padding: 30px 0 35px;
+  }
+
+  .services-intro h2 {
+    letter-spacing: -1px;
+  }
+
+  .services-intro-description {
+    justify-self: start;
+    max-width: 100%;
+  }
+
+  /* Barra de filtros apilada */
+  .services-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    width: 100%;
+    margin: 25px 0 30px;
+    padding: 10px;
+  }
+
+  .services-search {
+    flex: none;
+    width: 100%;
+    min-width: 0;
+    padding: 0 6px;
+    border-bottom: 1px solid var(--services-border);
+  }
+
+  /* Precios: dos columnas iguales */
+  .services-price-filters {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    width: 100%;
+    padding: 8px 6px;
+    border-left: none;
+    border-right: none;
+  }
+
+  .services-price-filters label {
+    min-width: 0;
+  }
+
+  .services-clear-button {
+    width: 100%;
+  }
+}
 
 /* csss para para le presentacionde los productos */
 
-
-/* =========================================
-   ALVA BARBER - CATÁLOGO DE PRODUCTOS
-========================================= */
 
 .products-page {
   --products-bg: var(--alva-bg);
@@ -6108,7 +6181,7 @@ html body .booking-shell.booking-shell .booking-time-booked {
 
 .products-card-image {
   position: relative;
-  height: 210px;
+  height: 290px;
   overflow: hidden;
   background: var(--products-bg);
 }
@@ -6144,7 +6217,9 @@ html body .booking-shell.booking-shell .booking-time-booked {
 .products-local-label {
   position: absolute;
   left: 12px;
-  bottom: 12px;
+  top: 12px;
+  bottom: auto;
+  z-index: 2;
   padding: 7px 10px;
   background: rgba(25, 29, 35, 0.88);
   border: 1px solid var(--products-border);
@@ -6158,7 +6233,18 @@ html body .booking-shell.booking-shell .booking-time-booked {
 /* CONTENIDO */
 
 .products-card-content {
-  padding: 17px 18px;
+  position: relative;
+  z-index: 1;
+  margin-top: -120px;
+  padding: 0;
+}
+
+.products-card-info {
+  padding: 17px 18px 14px;
+  background: rgba(35, 40, 48, 0.7); /* respaldo para navegadores antiguos */
+  background: color-mix(in srgb, var(--products-surface) 60%, transparent);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px); /* opcional: quítalo si quieres la foto 100% nítida */
 }
 
 .products-card-number {
@@ -6181,7 +6267,8 @@ html body .booking-shell.booking-shell .booking-time-booked {
   min-height: 40px;
   margin: 9px 0 16px;
   overflow: hidden;
-  color: var(--products-muted);
+  color: var(--products-text);
+  opacity: .8;
   font-size: 12px;
   line-height: 1.7;
   -webkit-line-clamp: 2;
@@ -6195,7 +6282,9 @@ html body .booking-shell.booking-shell .booking-time-booked {
   align-items: end;
   justify-content: space-between;
   gap: 10px;
-  padding-top: 13px;
+  /* padding-top: 13px; */
+  padding: 13px 18px 16px;
+  background: var(--products-surface);
   border-top: 1px solid var(--products-border);
 }
 
@@ -6339,10 +6428,7 @@ html body .booking-shell.booking-shell .booking-time-booked {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 17px;
   }
-
-  .products-card-image {
-    height: 180px;
-  }
+  .products-card-image {height: 260px;}
 }
 
 /* MÓVIL */
@@ -6372,12 +6458,14 @@ html body .booking-shell.booking-shell .booking-time-booked {
   }
 
   .products-card-image {
-    height: 135px;
+    height: 215px;
   }
 
   .products-card-content {
-    padding: 13px 11px;
+    margin-top: -100px; padding: 0;
   }
+
+  .products-card-info { padding: 13px 11px; }
 
   .products-card-content h3 {
     font-size: 18px;
@@ -6391,6 +6479,7 @@ html body .booking-shell.booking-shell .booking-time-booked {
   .products-card-bottom {
     align-items: stretch;
     flex-direction: column;
+    padding: 12px 11px 13px;
   }
 
   .products-whatsapp-button {
@@ -6414,7 +6503,7 @@ html body .booking-shell.booking-shell .booking-time-booked {
   }
 
   .products-card-image {
-    height: 190px;
+    height: 260px;
   }
 
   .products-card-bottom {
@@ -6425,4 +6514,1077 @@ html body .booking-shell.booking-shell .booking-time-booked {
   .products-whatsapp-button {
     width: auto;
   }
+}
+
+/* Admin panel: keep the established blue, white, and yellow palette readable.
+   These rules intentionally override the global public-page color fallbacks. */
+.app-shell {
+  background:
+    linear-gradient(135deg, #ffffff 0%, #f2f7fc 100%) !important;
+  color: #13284a !important;
+}
+
+.app-shell .panel-surface,
+.app-shell .mobile-nav {
+  border-color: #a8c8ea !important;
+  background: #ffffff !important;
+  color: #13284a !important;
+}
+
+.app-shell .panel-title,
+.app-shell h1,
+.app-shell h2,
+.app-shell h3,
+.app-shell h4,
+.app-shell strong {
+  color: #13284a;
+}
+
+.app-shell .panel-surface p,
+.app-shell .panel-surface span,
+.app-shell .panel-surface small,
+.app-shell .panel-surface label,
+.app-shell .mobile-nav,
+.app-shell header p,
+.app-shell header span {
+  color: #13284a;
+}
+
+.app-shell .panel-kicker {
+  color: #9f905b !important;
+}
+
+.app-shell .field-control,
+.app-shell input,
+.app-shell textarea,
+.app-shell select {
+  border: 1px solid #a8c8ea !important;
+  background: #ffffff !important;
+  color: #13284a !important;
+  color-scheme: light !important;
+}
+
+.app-shell input::placeholder,
+.app-shell textarea::placeholder,
+.app-shell select::placeholder,
+.app-shell .field-control::placeholder {
+  color: rgba(19, 40, 74, 0.72) !important;
+  opacity: 1 !important;
+}
+
+.app-shell option {
+  background: #ffffff !important;
+  color: #13284a !important;
+}
+
+.app-shell .action-primary {
+  border: 1px solid #ffc61a !important;
+  background: #ffc61a !important;
+  color: #13284a !important;
+}
+
+.app-shell .action-primary *,
+.app-shell .action-primary:hover *,
+.app-shell .action-primary:disabled * {
+  color: #13284a !important;
+}
+
+.app-shell .action-primary:hover:not(:disabled) {
+  border-color: #a8c8ea !important;
+  background: #a8c8ea !important;
+  color: #13284a !important;
+}
+
+.app-shell .action-secondary {
+  border: 1px solid #a8c8ea !important;
+  background: #ffffff !important;
+  color: #13284a !important;
+}
+
+.app-shell .action-secondary:hover:not(:disabled) {
+  border-color: #13284a !important;
+  background: #f2f7fc !important;
+  color: #13284a !important;
+}
+
+.app-shell [class~="bg-[#153e38]"],
+.app-shell [class~="bg-[#1d5b4f]"],
+.app-shell [class~="bg-[#47704b]"],
+.app-shell [class~="bg-[#173f38]"],
+.app-shell [class~="bg-[#215d51]"],
+.app-shell [class~="bg-[#376d62]"],
+.app-shell [class~="bg-[#493b32]"] {
+  background-color: #13284a !important;
+  color: #ffffff !important;
+}
+
+.app-shell [class~="bg-[#153e38]"] *,
+.app-shell [class~="bg-[#1d5b4f]"] *,
+.app-shell [class~="bg-[#47704b]"] *,
+.app-shell [class~="bg-[#173f38]"] *,
+.app-shell [class~="bg-[#215d51]"] *,
+.app-shell [class~="bg-[#376d62]"] *,
+.app-shell [class~="bg-[#493b32]"] * {
+  color: #ffffff !important;
+}
+
+.app-shell [class~="hover:bg-[#153e38]"]:hover,
+.app-shell [class~="hover:bg-[#1d5b4f]"]:hover,
+.app-shell [class~="hover:bg-[#47704b]"]:hover,
+.app-shell [class~="hover:bg-[#493b32]"]:hover {
+  background-color: #13284a !important;
+  color: #ffffff !important;
+}
+
+.app-shell [class~="bg-[#b97848]"],
+.app-shell [class~="bg-[#9b5b3b]"],
+.app-shell [class~="bg-[#c8754e]"],
+.app-shell [class~="bg-[#b96f45]"] {
+  background-color: #ffc61a !important;
+  color: #13284a !important;
+}
+
+.app-shell [class~="bg-[#fffaf4]"],
+.app-shell [class~="bg-[#f4efe8]"],
+.app-shell [class~="bg-[#eef3ef]"],
+.app-shell [class~="bg-[#f1f6f2]"],
+.app-shell [class~="bg-[#f2faf2]"],
+.app-shell [class~="bg-[#f0f8f2]"] {
+  background-color: #f2f7fc !important;
+  color: #13284a !important;
+}
+
+.app-shell [class~="text-[#153e38]"],
+.app-shell [class~="text-[#1d5b4f]"],
+.app-shell [class~="text-[#47704b]"],
+.app-shell [class~="text-[#9b5b3b]"],
+.app-shell [class~="text-[#b96f45]"],
+.app-shell [class~="text-[#c8754e]"],
+.app-shell [class~="text-[#1f2925]"],
+.app-shell [class~="text-[#2c2520]"],
+.app-shell [class~="text-[#75675d]"],
+.app-shell [class~="text-[#65716b]"],
+.app-shell [class~="text-[#718078]"],
+.app-shell [class~="text-[#46554d]"] {
+  color: #13284a !important;
+}
+
+.app-shell [class~="text-[#fffaf4]"],
+.app-shell [class~="text-white"] {
+  color: #ffffff !important;
+}
+
+.app-shell [class~="bg-[#153e38]"][class~="text-[#fffaf4]"],
+.app-shell [class~="bg-[#1d5b4f]"][class~="text-[#fffaf4]"],
+.app-shell [class~="bg-[#47704b]"][class~="text-[#fffaf4]"],
+.app-shell [class~="bg-[#153e38]"][class~="text-white"],
+.app-shell [class~="bg-[#1d5b4f]"][class~="text-white"] {
+  color: #ffffff !important;
+}
+
+.app-shell [class~="border-[#dce3dd]"],
+.app-shell [class~="border-[#d9cec1]"],
+.app-shell [class~="border-[#e6dbcf]"],
+.app-shell [class~="border-[#e3e9e4]"],
+.app-shell [class~="border-[#cbbdaf]"],
+.app-shell [class~="border-[#cfdad3]"],
+.app-shell [class~="border-[#b8d0b9]"],
+.app-shell [class~="border-[#b8d0c4]"],
+.app-shell [class~="border-[#a8c8ea]"] {
+  border-color: #a8c8ea !important;
+}
+
+.app-shell [class~="divide-[#e6dbcf]"] > :not([hidden]) ~ :not([hidden]),
+.app-shell [class~="divide-[#e3e9e4]"] > :not([hidden]) ~ :not([hidden]) {
+  border-color: #a8c8ea !important;
+}
+
+.app-shell button:disabled {
+  opacity: 0.65 !important;
+}
+
+.app-shell button:focus-visible,
+.app-shell input:focus-visible,
+.app-shell textarea:focus-visible,
+.app-shell select:focus-visible {
+  outline: 2px solid #13284a;
+  outline-offset: 2px;
+}
+
+.app-shell div.mt-6.flex.gap-2.border-b {
+  border-color: #a8c8ea !important;
+  background: transparent !important;
+}
+
+.app-shell div.mt-6.flex.gap-2.border-b > button {
+  border-radius: 0.65rem 0.65rem 0 0;
+  border-bottom-width: 2px;
+  border-bottom-style: solid;
+  border-bottom-color: transparent;
+  background: transparent !important;
+  color: #13284a !important;
+}
+
+.app-shell div.mt-6.flex.gap-2.border-b > button[class~="border-[#c8754e]"] {
+  border-bottom-color: #ffc61a !important;
+  background: #f2f7fc !important;
+  color: #13284a !important;
+}
+
+.app-shell div.mt-6.flex.gap-2.border-b > button[class~="text-[#75675d]"] {
+  border-bottom-color: transparent;
+  color: #13284a !important;
+}
+
+.app-shell div.mt-6.flex.gap-2.border-b > button:hover:not(:disabled) {
+  border-bottom-color: #ffc61a !important;
+  background: #f2f7fc !important;
+  color: #13284a !important;
+  transform: none;
+}
+
+.app-shell .admin-account-trigger {
+  min-width: 11rem;
+  border: 1px solid #a8c8ea;
+  border-radius: 0.75rem;
+  background: #ffffff;
+  color: #13284a;
+  padding: 0.55rem 0.7rem;
+}
+
+.app-shell .admin-account-trigger:hover {
+  border-color: #13284a;
+  background: #f2f7fc;
+  color: #13284a;
+  transform: none;
+}
+
+.app-shell .admin-account-avatar {
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex: 0 0 2.25rem;
+  place-items: center;
+  border-radius: 50%;
+  background: #13284a;
+  color: #ffffff;
+}
+
+.app-shell .admin-account-avatar svg {
+  width: 1.35rem;
+  height: 1.35rem;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.app-shell .admin-account-chevron {
+  margin-left: auto;
+  color: #13284a;
+  font-size: 0.9rem;
+}
+
+.app-shell .admin-account-menu {
+  position: absolute;
+  top: calc(100% + 0.55rem);
+  right: 0;
+  z-index: 40;
+  width: 12.5rem;
+  overflow: hidden;
+  border: 1px solid #a8c8ea;
+  border-radius: 0.75rem;
+  background: #ffffff;
+  box-shadow: 0 16px 36px rgba(19, 40, 74, 0.16);
+  padding: 0.35rem;
+}
+
+.app-shell .admin-account-menu button {
+  width: 100%;
+  border: 0;
+  border-radius: 0.55rem;
+  background: #ffffff;
+  color: #13284a;
+  padding: 0.75rem;
+  text-align: left;
+  font-size: 0.875rem;
+  font-weight: 600;
+  transform: none;
+}
+
+.app-shell .admin-account-menu button:hover {
+  background: #f2f7fc;
+  color: #13284a;
+  transform: none;
+}
+
+/* Admin content contrast: normal panel copy stays navy, even where the
+   components reuse the public-page white-text utility classes. */
+.app-shell .panel-surface {
+  color: #13284a !important;
+}
+
+.app-shell .panel-surface :is(h1, h2, h3, h4, p, label, small, strong, td, th, li),
+.app-shell header :is(p, span, small, strong),
+.app-shell .mobile-nav button {
+  color: #13284a;
+}
+
+.app-shell .panel-surface [class~="text-white"],
+.app-shell .panel-surface [class~="text-[#fffaf4]"],
+.app-shell .panel-surface [class~="text-[#f5faf7]"],
+.app-shell .panel-surface [class~="text-[#f6f8f5]"] {
+  color: #13284a !important;
+}
+
+.app-shell .panel-surface [class~="bg-[#153e38]"],
+.app-shell .panel-surface [class~="bg-[#1d5b4f]"],
+.app-shell .panel-surface [class~="bg-[#47704b]"],
+.app-shell .panel-surface [class~="bg-[#173f38]"],
+.app-shell .panel-surface [class~="bg-[#215d51]"],
+.app-shell .panel-surface [class~="bg-[#376d62]"],
+.app-shell .panel-surface [class~="bg-[#13284a]"] {
+  color: #ffffff !important;
+}
+
+.app-shell .panel-surface [class~="bg-[#153e38]"] *,
+.app-shell .panel-surface [class~="bg-[#1d5b4f]"] *,
+.app-shell .panel-surface [class~="bg-[#47704b]"] *,
+.app-shell .panel-surface [class~="bg-[#173f38]"] *,
+.app-shell .panel-surface [class~="bg-[#215d51]"] *,
+.app-shell .panel-surface [class~="bg-[#376d62]"] *,
+.app-shell .panel-surface [class~="bg-[#13284a]"] * {
+  color: #ffffff !important;
+}
+
+.app-shell .panel-surface .action-primary,
+.app-shell .panel-surface .action-primary *,
+.app-shell .panel-surface [class~="text-white"][class~="bg-[#153e38]"],
+.app-shell .panel-surface [class~="text-white"][class~="bg-[#153e38]"] * {
+  color: #13284a !important;
+}
+
+.app-shell .panel-surface [class~="text-[#9b3d32]"],
+.app-shell .panel-surface [class~="text-[#a84f3d]"],
+.app-shell .panel-surface [class~="text-[#9b5b3b]"],
+.app-shell .panel-surface [class~="text-[#b96f45]"],
+.app-shell .panel-surface [class~="text-[#c8754e]"] {
+  color: #13284a !important;
+}
+
+.app-shell .panel-surface [class~="text-[#47704b]"],
+.app-shell .panel-surface [class~="text-[#37634f]"] {
+  color: #37634f !important;
+}
+
+.app-shell .panel-surface [class~="text-[#75675d]"],
+.app-shell .panel-surface [class~="text-[#65716b]"],
+.app-shell .panel-surface [class~="text-[#718078]"],
+.app-shell .panel-surface [class~="text-[#46554d]"] {
+  color: #13284a !important;
+}
+
+.app-shell .panel-surface input,
+.app-shell .panel-surface textarea,
+.app-shell .panel-surface select,
+.app-shell .panel-surface .field-control {
+  background: #ffffff !important;
+  color: #13284a !important;
+}
+
+.app-shell .panel-surface input::placeholder,
+.app-shell .panel-surface textarea::placeholder,
+.app-shell .panel-surface .field-control::placeholder {
+  color: rgba(19, 40, 74, 0.72) !important;
+}
+
+.app-shell .panel-surface option {
+  background: #ffffff !important;
+  color: #13284a !important;
+}
+
+.app-shell .panel-surface button:not(.action-primary):not(.action-secondary),
+.app-shell .panel-surface a {
+  color: #13284a;
+}
+
+
+/* css de la pagina Principal */
+
+
+
+
+
+
+
+/* =========================================================
+   ALVA BARBER — Carruseles, tarjetas y degradados
+   Pega este bloque AL FINAL de tu CSS global.
+   (Borra antes la versión anterior que hayas pegado.)
+   Transparencia solo en: header, chips sobre foto,
+   botones del carrusel y etiqueta de imagen referencial.
+   ========================================================= */
+
+.public-home.alva-home {
+  --gutter: 3.5rem;
+  --glass-bg: rgba(36, 42, 49, 0.42);
+  --glass-border: rgba(255, 255, 255, 0.16);
+  --glass-blur: blur(14px) saturate(150%);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (max-width: 1024px) {
+  .public-home.alva-home { --gutter: 2rem; }
+}
+
+@media (max-width: 700px) {
+  .public-home.alva-home { --gutter: 1.15rem; }
+}
+
+/* ---------- Vidrio ---------- */
+
+.public-home.alva-home .alva-glass {
+  border: 1px solid var(--glass-border) !important;
+  background: var(--glass-bg) !important;
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  color: #fff;
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .public-home.alva-home .alva-glass {
+    background: rgba(25, 29, 35, 0.78) !important;
+  }
+}
+
+.public-home.alva-home .public-header {
+  background: rgba(25, 29, 35, 0.55) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(160%);
+}
+
+/* ---------- Botones y enlaces sin flechas ---------- */
+
+.public-home.alva-home .alva-button-primary,
+.public-home.alva-home .alva-button-secondary {
+  padding-inline: 1.7rem;
+}
+
+.public-home.alva-home .alva-button-secondary {
+  background: transparent !important;
+}
+
+.alva-text-link {
+  position: relative;
+  padding-bottom: 0.3rem;
+}
+
+.alva-text-link::after {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 1px;
+  background: currentColor;
+  content: "";
+  transform: scaleX(0.3);
+  transform-origin: left;
+  transition: transform 400ms var(--ease-out);
+}
+
+.alva-text-link:hover::after { transform: scaleX(1); }
+
+/* =========================================================
+   HERO — la foto se funde con la página
+   ========================================================= */
+
+.public-home.alva-home .alva-hero {
+  min-height: 0;
+  gap: 2rem;
+  padding: 3.5rem 0 2rem;
+}
+
+.public-home.alva-home .alva-hero h1 { margin: 1.4rem 0; }
+.public-home.alva-home .alva-hero-description { margin: 0 0 1.6rem; }
+
+.alva-hero-copy { animation: none; }
+
+.alva-hero-copy > * { animation: alva-rise 900ms var(--ease-out) both; }
+.alva-hero-copy > :nth-child(1) { animation-delay: 80ms; }
+.alva-hero-copy > :nth-child(2) { animation-delay: 220ms; }
+.alva-hero-copy > :nth-child(3) { animation-delay: 380ms; }
+.alva-hero-copy > :nth-child(4) { animation-delay: 520ms; }
+
+/* tarjeta sutil: borde fino, esquinas suaves y sombra amplia */
+.public-home.alva-home .alva-hero-visual {
+  min-height: 34rem;
+  margin-right: 0;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 0.9rem;
+  background: #1f242b !important;
+  box-shadow:
+    0 30px 70px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  animation: alva-fade 1200ms 100ms ease both;
+}
+
+.alva-hero-photo { animation: alva-settle 2600ms var(--ease-out) both; }
+
+/* foto a color natural, sin filtro */
+.public-home.alva-home .alva-hero-image {
+  filter: none !important;
+  mix-blend-mode: normal !important;
+  opacity: 1 !important;
+}
+
+/* degradado: la foto se funde hacia el texto y hacia abajo */
+.public-home.alva-home .alva-hero-image-shade {
+  background:
+    linear-gradient(90deg, rgba(25, 29, 35, 0.7) 0%, rgba(25, 29, 35, 0) 45%),
+    linear-gradient(0deg, rgba(25, 29, 35, 0.75) 0%, rgba(25, 29, 35, 0) 40%) !important;
+}
+
+@media (min-width: 701px) {
+  .public-home.alva-home .alva-hero {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  }
+}
+
+/* ---------- Valores: línea simple ---------- */
+
+.public-home.alva-home .alva-value-strip {
+  margin-top: 0;
+  padding: 1.25rem 0;
+  border-radius: 0;
+}
+
+.alva-value-strip > div { display: grid; gap: 0.25rem; }
+.alva-value-strip strong { color: var(--alva-text); font-size: 0.88rem; }
+.alva-value-strip p { margin: 0; }
+
+.alva-value-strip > div + div {
+  padding-left: 1.5rem;
+  border-left: 1px solid var(--alva-line);
+}
+
+/* ---------- Aparición al hacer scroll ---------- */
+
+.alva-home [data-reveal] {
+  transition:
+    opacity 800ms var(--ease-out) var(--d, 0ms),
+    transform 800ms var(--ease-out) var(--d, 0ms);
+}
+
+.alva-home.is-ready [data-reveal]:not(.is-visible) {
+  opacity: 0;
+  transform: translateY(26px);
+}
+
+/* =========================================================
+   CARRUSEL HORIZONTAL
+   ========================================================= */
+
+.public-home.alva-home .alva-track {
+  display: flex;
+  gap: 1rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  margin-inline: calc(var(--gutter) * -1);
+  padding: 0.35rem var(--gutter) 0.5rem;
+  scroll-padding-inline: var(--gutter);
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  cursor: grab;
+  -webkit-overflow-scrolling: touch;
+}
+
+.alva-track::-webkit-scrollbar { display: none; }
+
+.alva-track.is-dragging {
+  cursor: grabbing;
+  scroll-snap-type: none;
+  user-select: none;
+}
+
+.alva-track > * {
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+}
+
+.alva-track:focus-visible {
+  outline: 2px solid var(--alva-accent);
+  outline-offset: -2px;
+}
+
+.alva-carousel-controls {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  margin-top: 1.25rem;
+}
+
+.alva-carousel-progress {
+  position: relative;
+  height: 2px;
+  flex: 1;
+  background: var(--alva-line);
+}
+
+.alva-carousel-progress span {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  background: var(--alva-accent);
+  transition: left 120ms linear;
+}
+
+.alva-carousel-buttons { display: flex; gap: 0.6rem; }
+
+.alva-carousel-button {
+  display: grid;
+  width: 2.7rem;
+  height: 2.7rem;
+  place-items: center;
+  padding: 0;
+  border-radius: 50%;
+  transition: background 200ms ease, border-color 200ms ease, opacity 200ms ease;
+}
+
+.alva-carousel-button svg {
+  width: 1.1rem;
+  height: 1.1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.public-home.alva-home .alva-carousel-button:hover:not(:disabled) {
+  border-color: var(--alva-accent) !important;
+  background: var(--alva-accent) !important;
+}
+
+.alva-carousel-button:disabled { opacity: 0.35; }
+
+/* =========================================================
+   SERVICIOS — foto que se degrada hacia el fondo
+   ========================================================= */
+
+.public-home.alva-home .alva-track > .alva-service-card {
+  position: relative;
+  display: flex;
+  height: 25rem;
+  min-height: 0;
+  flex: 0 0 clamp(16rem, 27vw, 21rem);
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
+  padding: 1.4rem 1.4rem 1.2rem;
+  border: 1px solid var(--alva-line) !important;
+  border-radius: 0.4rem;
+  background: var(--alva-bg) !important;
+  animation: none;
+  transition: border-color 300ms ease, transform 400ms var(--ease-out);
+}
+
+.alva-service-photo {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 72% 24%, rgba(185, 120, 72, 0.38), transparent 55%),
+    #242a31;
+}
+
+.alva-service-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: grayscale(0.3) contrast(1.05);
+  transition: transform 900ms var(--ease-out);
+  user-select: none;
+}
+
+/* degradado: la foto se funde con el fondo donde va el texto */
+.alva-service-photo::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    0deg,
+    var(--alva-bg) 0%,
+    rgba(25, 29, 35, 0.93) 30%,
+    rgba(25, 29, 35, 0.4) 62%,
+    rgba(25, 29, 35, 0.08) 100%
+  );
+  content: "";
+}
+
+.alva-service-placeholder {
+  position: absolute;
+  top: 10%;
+  right: 9%;
+  color: rgba(215, 167, 126, 0.35);
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 8rem;
+  line-height: 1;
+}
+
+.alva-service-card:hover .alva-service-photo img { transform: scale(1.07); }
+
+.public-home.alva-home .alva-service-chip {
+  position: absolute;
+  z-index: 2;
+  top: 1rem;
+  left: 1rem;
+  padding: 0.35rem 0.8rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+}
+
+.public-home.alva-home .alva-service-content {
+  position: relative;
+  z-index: 2;
+}
+
+.public-home.alva-home .alva-service-content h3 {
+  font-size: clamp(1.4rem, 2.2vw, 1.7rem);
+}
+
+.public-home.alva-home .alva-service-content p {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.public-home.alva-home .alva-service-bottom {
+  position: relative;
+  z-index: 2;
+  align-items: baseline;
+  margin-top: 1rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.public-home.alva-home .alva-service-bottom strong {
+  color: #d7a77e;
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 1.6rem;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+.alva-service-bottom > span {
+  padding-bottom: 0.15rem;
+  background: linear-gradient(var(--alva-accent), var(--alva-accent)) left bottom / 0% 1px no-repeat;
+  color: var(--alva-accent);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  transition: background-size 400ms var(--ease-out);
+}
+
+.alva-service-card:hover .alva-service-bottom > span { background-size: 100% 1px; }
+
+/* regla de cobre inferior (reemplaza el aro anterior) */
+.public-home.alva-home .alva-service-card::after {
+  position: absolute;
+  z-index: 3;
+  top: auto;
+  right: auto;
+  bottom: 0;
+  left: 0;
+  width: 2.5rem;
+  height: 3px;
+  border: 0;
+  border-radius: 0;
+  background: var(--alva-accent);
+  content: "";
+  transform: none;
+  transition: width 600ms var(--ease-out);
+}
+
+.public-home.alva-home .alva-service-card:hover {
+  border-color: rgba(185, 120, 72, 0.6) !important;
+  background: var(--alva-bg) !important;
+  transform: translateY(-3px);
+}
+
+.public-home.alva-home .alva-service-card:hover::after {
+  width: 100%;
+  transform: none;
+}
+
+/* =========================================================
+   PRODUCTOS — misma ficha que servicios (foto + degradado)
+   Reutiliza .alva-service-photo / -content / -bottom
+   ========================================================= */
+
+.public-home.alva-home .alva-track > .alva-product-card {
+  position: relative;
+  display: flex;
+  height: 24rem;
+  min-height: 0;
+  flex: 0 0 clamp(14rem, 22vw, 17rem);
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
+  padding: 1.4rem 1.3rem 1.2rem;
+  border: 1px solid var(--alva-line) !important;
+  border-radius: 0.4rem;
+  background: var(--alva-bg) !important;
+  animation: none;
+  transition: border-color 300ms ease, transform 400ms var(--ease-out);
+}
+
+.alva-product-card:hover .alva-service-photo img { transform: scale(1.07); }
+
+.alva-product-card:hover .alva-service-bottom > span { background-size: 100% 1px; }
+
+.public-home.alva-home .alva-product-card::after {
+  position: absolute;
+  z-index: 3;
+  bottom: 0;
+  left: 0;
+  width: 2.5rem;
+  height: 3px;
+  background: var(--alva-accent);
+  content: "";
+  transition: width 600ms var(--ease-out);
+}
+
+.public-home.alva-home .alva-product-card:hover {
+  border-color: rgba(185, 120, 72, 0.6) !important;
+  transform: translateY(-3px);
+}
+
+.public-home.alva-home .alva-product-card:hover::after { width: 100%; }
+
+/* ---------- Galería ---------- */
+
+.public-home.alva-home .alva-reference-tag {
+  top: 1rem;
+  left: 1rem;
+  padding: 0.4rem 0.8rem;
+  border-radius: 999px;
+  font-size: 0.62rem;
+  letter-spacing: 0.04em;
+}
+
+.public-home.alva-home .alva-reference-card figcaption strong {
+  font-size: clamp(1.3rem, 2.4vw, 1.9rem);
+}
+
+/* =========================================================
+   EQUIPO
+   ========================================================= */
+
+.public-home.alva-home .alva-team-member {
+  padding: 1.1rem 0;
+  border: 0;
+  border-bottom: 1px solid var(--alva-line);
+  border-radius: 0;
+  background: none;
+  transition:
+    padding-left 400ms var(--ease-out),
+    border-color 300ms ease,
+    opacity 800ms var(--ease-out) var(--d, 0ms),
+    transform 800ms var(--ease-out) var(--d, 0ms);
+}
+
+.public-home.alva-home .alva-team-member:hover {
+  padding-left: 0.9rem;
+  border-color: var(--alva-accent);
+  background: none;
+  transform: none;
+}
+
+.public-home.alva-home .alva-team-avatar {
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: 0.45rem;
+}
+
+.alva-team-avatar img { transition: transform 500ms var(--ease-out); }
+.alva-team-member:hover .alva-team-avatar img { transform: scale(1.08); }
+
+.alva-team-cta {
+  margin-left: auto;
+  color: var(--alva-accent);
+  font-size: 0.78rem;
+  font-weight: 700;
+  opacity: 0;
+  transform: translateX(-10px);
+  transition: opacity 300ms ease, transform 400ms var(--ease-out);
+}
+
+.alva-team-member:hover .alva-team-cta { opacity: 1; transform: translateX(0); }
+
+@media (hover: none) {
+  .alva-team-cta { opacity: 1; transform: none; }
+}
+
+/* ---------- CTA final: texto directo sobre la imagen ---------- */
+
+.TargetPresentation::after {
+  background: linear-gradient(to top, rgba(25, 29, 35, 0.85), rgba(25, 29, 35, 0.3));
+}
+
+.TargetPresentation img { transition: transform 1200ms var(--ease-out); }
+.alva-final-cta:hover .TargetPresentation img { transform: scale(1.03); }
+
+.alva-cta-panel {
+  display: flex;
+  max-width: 34rem;
+  align-items: center;
+  flex-direction: column;
+  padding: 2rem 1rem;
+  text-align: center;
+}
+
+.public-home.alva-home .alva-cta-panel h2 {
+  margin: 0 0 0.75rem;
+  font-size: clamp(2rem, 4.5vw, 3.4rem);
+}
+
+.alva-cta-panel p { margin-bottom: 1.5rem; }
+
+/* ---------- Keyframes ---------- */
+
+@keyframes alva-rise {
+  from { opacity: 0; transform: translateY(22px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes alva-fade {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes alva-settle {
+  from { transform: scale(1.12); }
+  to   { transform: scale(1); }
+}
+
+/* =========================================================
+   Espaciado compacto
+   ========================================================= */
+
+.public-home.alva-home .alva-intro {
+  padding: 3.5rem 0 2.5rem;
+  border-bottom: 0;
+}
+
+.public-home.alva-home .alva-intro-content { margin-top: 0; }
+.public-home.alva-home .alva-reference-gallery { padding-bottom: 2.5rem; }
+.public-home.alva-home .alva-reference-card { min-height: 19rem; }
+.public-home.alva-home .alva-section { padding: 3.5rem 0; }
+.public-home.alva-home .alva-section-header { margin-bottom: 1.75rem; }
+.public-home.alva-home .alva-team { gap: 3rem; padding: 3.5rem 0; }
+.public-home.alva-home .alva-team-intro { gap: 1.2rem; }
+
+.public-home.alva-home .alva-final-cta {
+  margin: 3rem 0 2.5rem;
+  padding: 2rem 1.5rem;
+}
+
+.public-home.alva-home .TargetPresentation { margin: 0 auto; }
+.public-home.alva-home .alva-footer { padding: 1.5rem 0; }
+
+/* ---------- Móvil ---------- */
+
+@media (max-width: 700px) {
+  .public-home.alva-home .alva-hero {
+    gap: 1rem;
+    padding: 2.5rem 0 1.5rem;
+  }
+
+  .public-home.alva-home .alva-hero-visual {
+    min-height: 20rem;
+    margin-inline: 0;
+  }
+
+  .public-home.alva-home .alva-hero-image-shade {
+    background:
+      linear-gradient(0deg, rgba(25, 29, 35, 0.7) 0%, rgba(25, 29, 35, 0) 45%) !important;
+  }
+
+  .alva-value-strip > div + div {
+    padding-top: 0.9rem;
+    padding-left: 0;
+    border-top: 1px solid var(--alva-line);
+    border-left: 0;
+  }
+
+  .public-home.alva-home .alva-intro { padding: 2.5rem 0 1.5rem; }
+
+  .public-home.alva-home .alva-section,
+  .public-home.alva-home .alva-team { padding: 2.5rem 0; }
+
+  .public-home.alva-home .alva-track > .alva-service-card {
+    height: 23rem;
+    flex-basis: 78vw;
+  }
+
+  .public-home.alva-home .alva-track > .alva-product-card {
+    height: 22rem;
+    flex-basis: 66vw;
+  }
+
+  .public-home.alva-home .alva-final-cta {
+    margin: 2rem 0 1.5rem;
+    padding: 1.25rem 1rem;
+  }
+
+  .alva-carousel-buttons { display: none; }
+}
+
+/* ---------- Accesibilidad: menos movimiento ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .alva-hero-copy > *,
+  .alva-hero-photo,
+  .alva-hero-visual {
+    animation: none !important;
+  }
+
+  .alva-home.is-ready [data-reveal]:not(.is-visible) {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Header: barra translúcida a todo el ancho, con línea inferior sutil (todas las páginas) */
+.public-header,
+.public-home .public-header,
+.booking-shell .public-header,
+.public-home.alva-home .public-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  isolation: isolate;
+  border: 0 !important;
+  background: transparent !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+.public-header::before {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 100vw;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(25, 29, 35, 0.55);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(160%);
+  content: "";
+  pointer-events: none;
+  transform: translateX(-50%);
 }
